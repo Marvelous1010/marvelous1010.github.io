@@ -211,7 +211,7 @@ label>span,.name{display:block;font-size:15px;color:var(--leise);margin-bottom:4
    Der Schlüssel bleibt auf dem Gerät und geht nur an api.anthropic.com. */
 (function () {
 'use strict';
-const VERSION = '1.19', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const VERSION = '1.20', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const lies = (k, v = '') => { try { return localStorage.getItem(k) || v; } catch { return v; } }, merke = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
 const fehler = (code, text) => Object.assign(new Error(text || code), { code });
 
@@ -6235,10 +6235,14 @@ function kameraFeld() {
   }
   return Kam.feld;
 }
-/* kleines Kamera-Zeichen oben: Live-Bild im eigenen Fenster */
+/* kleines Kamera-Zeichen oben: aktuelles Foto (sofort, ohne Sperre) oder Live-Video im eigenen Fenster */
+const kamWirt = () => String(lies('fw.beagle', '') || '').trim().replace(/^https?:\/\//i, '').split('/')[0];
 function live() {
-  let a = kamAdr(); if (!a) { const t = prompt('Adresse deiner Kamera im WLAN. Sie steht in BeaglePrint bei der Kamera unter „IP Address“.', ''); if (!t || !t.trim()) return; merke('fw.beagle', t.trim()); a = kamAdr(); if (!a) return; }
-  const rest = kamRest(); if (rest > 0 && !confirm(`Die Kamera braucht nach dem Schließen etwa 5 Minuten, bis sie wieder ein Bild gibt. Noch etwa ${Math.ceil(rest / 60000)} Min. Trotzdem öffnen?`)) return; kamFenster(true);
+  const { el, blatt } = A(); if (!kamWirt()) { const t = prompt('Adresse deiner Kamera im WLAN. Sie steht in BeaglePrint bei der Kamera unter „IP Address“.', ''); if (!t || !t.trim()) return; merke('fw.beagle', t.trim()); if (!kamWirt()) return; }
+  const rest = kamRest(), knopf = (t, f, haupt) => el('button', { class: 'knopf' + (haupt ? ' haupt' : ''), stil: 'width:100%;margin-top:10px', onclick: () => { b.zu(); f(); } }, t), hin = t => el('p', { class: 'hinweis', stil: 'margin:6px 0 0' }, t);
+  const b = blatt('Drucker ansehen', knopf('Aktuelles Foto', () => window.open(`http://${kamWirt()}/images/snapshot0.jpg`, '_blank', 'noopener'), true), hin('Kommt sofort und sperrt die Kamera nicht. Für ein neues Foto im Fenster auf den runden Pfeil tippen.'),
+    knopf('Live-Video', () => kamFenster(true)), hin(rest ? `Die Kamera gibt gerade kein Live-Video: Sie braucht nach dem Schließen etwa 5 Minuten, noch etwa ${Math.ceil(rest / 60000)} Min. Das Foto geht trotzdem.` : 'Bewegtes Bild. Nach dem Schließen oder Wegwechseln braucht die Kamera etwa 5 Minuten, bis sie wieder ein Live-Video gibt.'),
+    el('button', { class: 'knopf klein', stil: 'margin-top:16px', onclick: () => { const t = prompt('Adresse deiner Kamera im WLAN:', kamWirt()); if (t && t.trim()) merke('fw.beagle', t.trim()); } }, 'Adresse der Kamera ändern'));
 }
 window.Waechter = { oeffne, S, E, pruefe, tick, alarm, kameraFeld, Kam, live };
 })();
