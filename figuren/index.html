@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Figuren-Werkstatt</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://api.anthropic.com; img-src 'self' blob: data:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action http:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://api.anthropic.com; img-src 'self' blob: data: http:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action http:">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#6cc4f3" media="(prefers-color-scheme: light)">
@@ -210,7 +210,7 @@ label>span,.name{display:block;font-size:15px;color:var(--leise);margin-bottom:4
    Der Schlüssel bleibt auf dem Gerät und geht nur an api.anthropic.com. */
 (function () {
 'use strict';
-const VERSION = '1.13', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const VERSION = '1.14', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const lies = (k, v = '') => { try { return localStorage.getItem(k) || v; } catch { return v; } }, merke = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
 const fehler = (code, text) => Object.assign(new Error(text || code), { code });
 
@@ -6197,7 +6197,34 @@ function oeffne() {
   document.body.append(box); male();
 }
 function schliesse() { if (S.an && !confirm('Der Wächter passt gerade auf. Wirklich ausschalten?')) return; stopp(); box.remove(); box = null; video = null; feld = {}; }
-window.Waechter = { oeffne, S, E, pruefe, tick, alarm };
+/* ---------- Live-Bild der Kamera oben auf der Startseite ----------
+   Die Kamera gibt ihr Bild immer nur an einen Zuschauer: Es gibt genau ein Bild-Element, das zwischen Feld und Vollbild wandert. */
+const kamAdr = () => { let a = String(lies('fw.beagle', '') || '').trim(); if (!a) return ''; if (!/^https?:\/\//i.test(a)) a = 'http://' + a; if (!/\/[^/]/.test(a.replace(/^https?:\/\//i, ''))) a = a.replace(/\/+$/, '') + '/ipcam/mjpeg.cgi'; return a; };
+const Kam = { feld: null, bild: null, rahmen: null, text: null, auf: !!lies('fw.kamera.auf', false), laeuft: false, voll: null, uhr: 0 };
+function kamStart() { const a = kamAdr(); if (!a || !Kam.bild) return; Kam.text.textContent = 'Verbinde mit der Kamera …'; Kam.bild.style.display = 'block'; Kam.bild.src = a; Kam.laeuft = true; }
+function kamStopp() { if (Kam.bild) { Kam.bild.removeAttribute('src'); Kam.bild.style.display = 'none'; } Kam.laeuft = false; }
+function kamVoll() {
+  if (Kam.voll || !Kam.laeuft) return; const quer = innerWidth < innerHeight; Kam.voll = el('div', { stil: 'position:fixed;inset:0;z-index:99995;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden', onclick: kamKlein });
+  Kam.bild.style.cssText = quer ? 'display:block;width:100vh;height:100vw;object-fit:contain;transform:rotate(90deg);flex:none' : 'display:block;width:100vw;height:100vh;object-fit:contain';
+  Kam.voll.append(Kam.bild, el('div', { stil: 'position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-size:14px;opacity:.7;pointer-events:none', text: 'Antippen schließt das Vollbild' })); document.body.append(Kam.voll);
+}
+function kamKlein() { if (!Kam.voll) return; Kam.bild.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:12px'; Kam.rahmen.prepend(Kam.bild); Kam.voll.remove(); Kam.voll = null; }
+function kameraFeld() {
+  if (!Kam.feld) {
+    const knopf = (t, f, haupt) => el('button', { class: 'knopf klein', stil: 'flex:1;min-width:0' + (haupt ? '' : ''), onclick: f }, t);
+    Kam.bild = el('img', { alt: 'Live-Bild vom Drucker', stil: 'display:none;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:12px' }); Kam.bild.onclick = kamVoll;
+    Kam.bild.onload = () => { Kam.text.textContent = ''; }; Kam.bild.onerror = () => { if (!Kam.laeuft) return; kamStopp(); Kam.text.textContent = 'Das Bild kommt hier nicht an. Entweder zeigt die Kamera es gerade einem anderen Gerät (BeaglePrint schließen und „Neu verbinden“ tippen), oder dieses Handy lässt das Bild einer Kamera ohne https in der App nicht zu. Dann geht nur „Eigenes Fenster“.'; };
+    Kam.text = el('p', { class: 'hinweis', stil: 'margin:8px 0 0' });
+    const adr = el('input', { type: 'text', inputmode: 'url', autocapitalize: 'off', autocomplete: 'off', placeholder: 'Adresse der Kamera, z. B. 192.168.178.30', value: lies('fw.beagle', ''), stil: 'width:100%;box-sizing:border-box;margin-top:8px', onchange: () => { merke('fw.beagle', adr.value.trim()); kamStopp(); if (Kam.auf) kamStart(); } });
+    Kam.rahmen = el('div', { stil: 'margin-top:10px' }, Kam.bild, Kam.text, el('div', { class: 'zeile', stil: 'margin-top:8px;display:flex;gap:8px' }, knopf('Vollbild', kamVoll), knopf('Neu verbinden', () => { kamStopp(); setTimeout(kamStart, 600); }), knopf('Eigenes Fenster', () => { const a = kamAdr(); if (a) { kamStopp(); window.open(a, '_blank', 'noopener'); } })), adr);
+    const kopf = el('button', { class: 'knopf', stil: 'width:100%;display:flex;justify-content:space-between;align-items:center', onclick: () => { Kam.auf = !Kam.auf; merke('fw.kamera.auf', Kam.auf); zeig(); } }), zeig = () => { kopf.replaceChildren(el('span', { text: 'Drucker live ansehen' }), el('span', { text: Kam.auf ? '▲' : '▼' })); Kam.rahmen.style.display = Kam.auf ? 'block' : 'none'; if (Kam.auf && !Kam.laeuft && Kam.feld && Kam.feld.isConnected) kamStart(); if (!Kam.auf) kamStopp(); };
+    Kam.feld = el('div', { class: 'gruppe', stil: 'margin-bottom:14px' }, kopf, Kam.rahmen); zeig();
+    /* nicht auf der Startseite: Verbindung freigeben, damit die Kamera frei ist */
+    clearInterval(Kam.uhr); Kam.uhr = setInterval(() => { if (Kam.voll) return; const da = Kam.feld.isConnected && document.visibilityState === 'visible'; if (Kam.laeuft && !da) kamStopp(); else if (!Kam.laeuft && da && Kam.auf && kamAdr() && !Kam.text.textContent) kamStart(); }, 1500);
+  }
+  return Kam.feld;
+}
+window.Waechter = { oeffne, S, E, pruefe, tick, alarm, kameraFeld, Kam };
 })();
 </script>
 <script>
@@ -6498,7 +6525,7 @@ function geh(s) { if (window.Massbild) Massbild.weg(); if (!SICHTEN[s] || (s ===
 const start = () => {
   const k = (s, n, t, mal) => { const c = el('canvas', { width: 10, height: 10 }); requestAnimationFrame(() => mal(c)); return el('button', { class: 'kachel', onclick: () => { plopp(); sag(n); geh(s); } }, c, el('span', {}, n), t && el('small', {}, t)); };
   const mm = async (c, s, o) => { const a = await auftrag(s); if (a) miniatur(c, { ...a, key: 'start' + a.key, v: a.grob || 1 }, o); };
-  return [el('div', { class: 'gruppe start' },
+  return [window.Waechter && window.Huelle && Waechter.kameraFeld(), el('div', { class: 'gruppe start' },
     window.FotoApp && k('scan', 'Original-Scan', 'Erwachsene und Dinge, aus einem Video', c => FotoApp.mini(c)),
     k('figur', 'Comic-Figur', 'Für Kinder, aus Fotos', c => miniPerson(c, kindB(), 'kopf')),
     k('ding', 'Nachbauen', 'Ding oder Tier aus Fotos', c => mm(c, 'ding', { yaw: -.7, pitch: .22 })), window.MassApp && k('mass', 'Nach Maß', 'Bauteile, exakt in Millimetern', c => mm(c, 'mass', { yaw: -.6, pitch: .5 }))),
