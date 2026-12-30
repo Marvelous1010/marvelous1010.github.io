@@ -76,7 +76,7 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--koralle);backgrou
 <section class="buehne" id="buehne" aria-label="3D-Vorschau, mit dem Finger drehen">
 <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <circle cx="640" cy="130" r="46" fill="var(--gestirn)"/>
-<g fill="var(--wolke)" opacity=".92"><path d="M120 190a34 34 0 0 1 60-24 44 44 0 0 1 82 12 30 30 0 0 1 4 60H128a24 24 0 0 1-8-48Z"/><path d="M520 262a24 24 0 0 1 42-16 32 32 0 0 1 58 8 22 22 0 0 1 2 44h-96a18 18 0 0 1-6-36Z" opacity=".75"/></g>
+<g fill="var(--wolke)" opacity=".92"><path transform="translate(-40 118) scale(.82)" d="M120 190a34 34 0 0 1 60-24 44 44 0 0 1 82 12 30 30 0 0 1 4 60H128a24 24 0 0 1-8-48Z"/><path d="M520 262a24 24 0 0 1 42-16 32 32 0 0 1 58 8 22 22 0 0 1 2 44h-96a18 18 0 0 1-6-36Z" opacity=".75"/></g>
 <path d="M0 420c90-70 190-78 300-30 120-88 280-86 500 10v200H0Z" fill="var(--huegel1)"/>
 <g fill="var(--huegel2)"><circle cx="86" cy="446" r="38"/><circle cx="126" cy="458" r="30"/><circle cx="716" cy="438" r="42"/><circle cx="672" cy="456" r="28"/><circle cx="758" cy="462" r="30"/></g>
 <path d="M0 478c140-46 260-34 400-6 150-34 270-40 400 0v128H0Z" fill="var(--huegel2)"/>
@@ -210,7 +210,7 @@ label>span,.name{display:block;font-size:15px;color:var(--leise);margin-bottom:4
    Der Schlüssel bleibt auf dem Gerät und geht nur an api.anthropic.com. */
 (function () {
 'use strict';
-const VERSION = '1.14', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const VERSION = '1.15', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const lies = (k, v = '') => { try { return localStorage.getItem(k) || v; } catch { return v; } }, merke = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
 const fehler = (code, text) => Object.assign(new Error(text || code), { code });
 
@@ -6201,7 +6201,9 @@ function schliesse() { if (S.an && !confirm('Der Wächter passt gerade auf. Wirk
    Die Kamera gibt ihr Bild immer nur an einen Zuschauer: Es gibt genau ein Bild-Element, das zwischen Feld und Vollbild wandert. */
 const kamAdr = () => { let a = String(lies('fw.beagle', '') || '').trim(); if (!a) return ''; if (!/^https?:\/\//i.test(a)) a = 'http://' + a; if (!/\/[^/]/.test(a.replace(/^https?:\/\//i, ''))) a = a.replace(/\/+$/, '') + '/ipcam/mjpeg.cgi'; return a; };
 const Kam = { feld: null, bild: null, rahmen: null, text: null, auf: !!lies('fw.kamera.auf', false), laeuft: false, voll: null, uhr: 0 };
-function kamStart() { const a = kamAdr(); if (!a || !Kam.bild) return; Kam.text.textContent = 'Verbinde mit der Kamera …'; Kam.bild.style.display = 'block'; Kam.bild.src = a; Kam.laeuft = true; }
+/* Kommt nach sechs Sekunden kein Bild, sperrt das Handy Bilder ohne https in der App (iPhone): Dann öffnet der Knopf künftig gleich das eigene Fenster */
+function kamStart() { const a = kamAdr(); if (!a || !Kam.bild || lies('fw.kamera.zu', false)) return; Kam.text.textContent = 'Verbinde mit der Kamera …'; Kam.bild.style.display = 'block'; Kam.bild.src = a; Kam.laeuft = true; clearTimeout(Kam.frist); Kam.frist = setTimeout(() => { if (!Kam.laeuft || Kam.bild.naturalWidth) return; kamStopp(); merke('fw.kamera.zu', true); Kam.auf = false; merke('fw.kamera.auf', false); if (Kam.zeig) Kam.zeig(); }, 6000); }
+const kamFenster = () => { const a = kamAdr(); if (a) { kamStopp(); window.open(a, '_blank', 'noopener'); } };
 function kamStopp() { if (Kam.bild) { Kam.bild.removeAttribute('src'); Kam.bild.style.display = 'none'; } Kam.laeuft = false; }
 function kamVoll() {
   if (Kam.voll || !Kam.laeuft) return; const quer = innerWidth < innerHeight; Kam.voll = el('div', { stil: 'position:fixed;inset:0;z-index:99995;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden', onclick: kamKlein });
@@ -6213,12 +6215,12 @@ function kameraFeld() {
   if (!Kam.feld) {
     const knopf = (t, f, haupt) => el('button', { class: 'knopf klein', stil: 'flex:1;min-width:0' + (haupt ? '' : ''), onclick: f }, t);
     Kam.bild = el('img', { alt: 'Live-Bild vom Drucker', stil: 'display:none;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:12px' }); Kam.bild.onclick = kamVoll;
-    Kam.bild.onload = () => { Kam.text.textContent = ''; }; Kam.bild.onerror = () => { if (!Kam.laeuft) return; kamStopp(); Kam.text.textContent = 'Das Bild kommt hier nicht an. Entweder zeigt die Kamera es gerade einem anderen Gerät (BeaglePrint schließen und „Neu verbinden“ tippen), oder dieses Handy lässt das Bild einer Kamera ohne https in der App nicht zu. Dann geht nur „Eigenes Fenster“.'; };
+    Kam.bild.onload = () => { Kam.text.textContent = ''; clearTimeout(Kam.frist); }; Kam.bild.onerror = () => { if (!Kam.laeuft) return; clearTimeout(Kam.frist); kamStopp(); merke('fw.kamera.zu', true); Kam.auf = false; merke('fw.kamera.auf', false); Kam.zeig(); };
     Kam.text = el('p', { class: 'hinweis', stil: 'margin:8px 0 0' });
-    const adr = el('input', { type: 'text', inputmode: 'url', autocapitalize: 'off', autocomplete: 'off', placeholder: 'Adresse der Kamera, z. B. 192.168.178.30', value: lies('fw.beagle', ''), stil: 'width:100%;box-sizing:border-box;margin-top:8px', onchange: () => { merke('fw.beagle', adr.value.trim()); kamStopp(); if (Kam.auf) kamStart(); } });
-    Kam.rahmen = el('div', { stil: 'margin-top:10px' }, Kam.bild, Kam.text, el('div', { class: 'zeile', stil: 'margin-top:8px;display:flex;gap:8px' }, knopf('Vollbild', kamVoll), knopf('Neu verbinden', () => { kamStopp(); setTimeout(kamStart, 600); }), knopf('Eigenes Fenster', () => { const a = kamAdr(); if (a) { kamStopp(); window.open(a, '_blank', 'noopener'); } })), adr);
-    const kopf = el('button', { class: 'knopf', stil: 'width:100%;display:flex;justify-content:space-between;align-items:center', onclick: () => { Kam.auf = !Kam.auf; merke('fw.kamera.auf', Kam.auf); zeig(); } }), zeig = () => { kopf.replaceChildren(el('span', { text: 'Drucker live ansehen' }), el('span', { text: Kam.auf ? '▲' : '▼' })); Kam.rahmen.style.display = Kam.auf ? 'block' : 'none'; if (Kam.auf && !Kam.laeuft && Kam.feld && Kam.feld.isConnected) kamStart(); if (!Kam.auf) kamStopp(); };
-    Kam.feld = el('div', { class: 'gruppe', stil: 'margin-bottom:14px' }, kopf, Kam.rahmen); zeig();
+    const adr = el('input', { type: 'text', inputmode: 'url', autocapitalize: 'off', autocomplete: 'off', placeholder: 'Adresse der Kamera, z. B. 192.168.178.30', value: lies('fw.beagle', ''), stil: 'width:100%;box-sizing:border-box;margin-top:8px', onchange: () => { merke('fw.beagle', adr.value.trim()); merke('fw.kamera.zu', false); kamStopp(); zeig(); if (Kam.auf) kamStart(); } });
+    Kam.rahmen = el('div', { stil: 'margin-top:10px' }, Kam.bild, Kam.text, el('div', { class: 'zeile', stil: 'margin-top:8px;display:flex;gap:8px' }, knopf('Vollbild', kamVoll), knopf('Neu verbinden', () => { kamStopp(); setTimeout(kamStart, 600); }), knopf('Eigenes Fenster', kamFenster)), adr);
+    const tipp = el('p', { class: 'hinweis', stil: 'margin:8px 0 0' }), kopf = el('button', { class: 'knopf', stil: 'width:100%;display:flex;justify-content:space-between;align-items:center', onclick: () => { if (lies('fw.kamera.zu', false) && kamAdr()) return kamFenster(); Kam.auf = !Kam.auf; merke('fw.kamera.auf', Kam.auf); zeig(); } }), zeig = () => { const zu = lies('fw.kamera.zu', false) && !!kamAdr(); kopf.replaceChildren(el('span', { text: 'Drucker live ansehen' }), el('span', { text: zu ? '↗' : Kam.auf ? '▲' : '▼' })); Kam.rahmen.style.display = Kam.auf && !zu ? 'block' : 'none'; tipp.style.display = zu ? 'block' : 'none'; tipp.replaceChildren(...(zu ? ['In der App kam kein Bild an: Das iPhone lässt Bilder einer Kamera ohne https nicht hinein. Der Knopf öffnet das Live-Bild darum im eigenen Fenster. Handy quer drehen, dann ist es groß. ', el('button', { class: 'knopf klein', stil: 'display:inline-block;padding:4px 10px;min-height:0', onclick: () => { merke('fw.kamera.zu', false); Kam.auf = true; merke('fw.kamera.auf', true); zeig(); } }, 'In der App noch einmal versuchen')] : [])); if (Kam.auf && !zu && !Kam.laeuft && Kam.feld && Kam.feld.isConnected) kamStart(); if (!Kam.auf || zu) kamStopp(); }; Kam.zeig = zeig;
+    Kam.feld = el('div', { class: 'gruppe', stil: 'margin-bottom:14px' }, kopf, tipp, Kam.rahmen); zeig();
     /* nicht auf der Startseite: Verbindung freigeben, damit die Kamera frei ist */
     clearInterval(Kam.uhr); Kam.uhr = setInterval(() => { if (Kam.voll) return; const da = Kam.feld.isConnected && document.visibilityState === 'visible'; if (Kam.laeuft && !da) kamStopp(); else if (!Kam.laeuft && da && Kam.auf && kamAdr() && !Kam.text.textContent) kamStart(); }, 1500);
   }
