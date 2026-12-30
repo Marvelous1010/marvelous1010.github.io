@@ -56,8 +56,9 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--koralle);backgrou
 <header class="kopf">
 <button class="rundknopf" id="k-haus" aria-label="Startseite"></button>
 <h1 id="titel">Figuren-Werkstatt</h1>
+<button class="rundknopf" id="k-kamera" aria-label="Drucker live ansehen" hidden></button>
 <button class="rundknopf" id="k-ton" aria-label="Vorlesen und Töne" aria-pressed="false"></button>
-<button class="rundknopf" id="k-regal" aria-label="Regal mit gemerkten Modellen"></button>
+<button class="rundknopf" id="k-regal" aria-label="Meine Sachen: Regal, Druckdateien, Druck-Wächter"></button>
 </header>
 <style>
 .buehne{position:relative;overflow:hidden;background:linear-gradient(var(--himmel1),var(--himmel2))}
@@ -210,7 +211,7 @@ label>span,.name{display:block;font-size:15px;color:var(--leise);margin-bottom:4
    Der Schlüssel bleibt auf dem Gerät und geht nur an api.anthropic.com. */
 (function () {
 'use strict';
-const VERSION = '1.17', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const VERSION = '1.18', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const lies = (k, v = '') => { try { return localStorage.getItem(k) || v; } catch { return v; } }, merke = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
 const fehler = (code, text) => Object.assign(new Error(text || code), { code });
 
@@ -6234,7 +6235,12 @@ function kameraFeld() {
   }
   return Kam.feld;
 }
-window.Waechter = { oeffne, S, E, pruefe, tick, alarm, kameraFeld, Kam };
+/* kleines Kamera-Zeichen oben: Live-Bild im eigenen Fenster */
+function live() {
+  let a = kamAdr(); if (!a) { const t = prompt('Adresse deiner Kamera im WLAN. Sie steht in BeaglePrint bei der Kamera unter „IP Address“.', ''); if (!t || !t.trim()) return; merke('fw.beagle', t.trim()); a = kamAdr(); if (!a) return; }
+  const rest = kamRest(); if (rest > 0 && !confirm(`Die Kamera braucht nach dem Schließen etwa 5 Minuten, bis sie wieder ein Bild gibt. Noch etwa ${Math.ceil(rest / 60000)} Min. Trotzdem öffnen?`)) return; kamFenster(true);
+}
+window.Waechter = { oeffne, S, E, pruefe, tick, alarm, kameraFeld, Kam, live };
 })();
 </script>
 <script>
@@ -6298,8 +6304,8 @@ function oeffne() {
   if (box) return; const f = F();
   feld.wort = el('input', { id: 'f-netzsuche', type: 'search', enterkeyhint: 'search', autocomplete: 'off', maxlength: 80, placeholder: 'Was suchst du?', value: S.q, stil: `flex:1;min-width:0;padding:14px 16px;border-radius:14px;border:2px solid ${f.matt};font:inherit;font-size:18px;background:${f.karte};color:${f.text}`, onkeydown: e => { if (e.key === 'Enter') { feld.wort.blur(); suche(); } } });
   feld.knopf = el('button', { stil: 'flex:none;border:0;border-radius:14px;background:#e4483c;color:#fff;font:700 18px/1 inherit;font-family:inherit;padding:0 18px', onclick: suche, text: 'Suchen' }); feld.inhalt = el('div', {});
-  box = el('div', { id: 'netzsuche', role: 'dialog', 'aria-label': 'Modelle im Netz suchen', stil: `position:fixed;inset:0;z-index:99980;background:${f.bg};color:${f.text};overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));font-family:inherit` },
-    el('div', { stil: 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px' }, el('h1', { stil: 'margin:0;font-size:23px', text: 'Modelle im Netz suchen' }), el('button', { 'aria-label': 'Schließen', stil: `border:0;background:${f.karte};color:${f.text};width:46px;height:46px;border-radius:50%;font-size:24px`, onclick: schliesse, text: '×' })),
+  box = el('div', { id: 'netzsuche', role: 'dialog', 'aria-label': 'Modelle suchen', stil: `position:fixed;inset:0;z-index:99980;background:${f.bg};color:${f.text};overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));font-family:inherit` },
+    el('div', { stil: 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px' }, el('h1', { stil: 'margin:0;font-size:23px', text: 'Modelle suchen' }), el('button', { 'aria-label': 'Schließen', stil: `border:0;background:${f.karte};color:${f.text};width:46px;height:46px;border-radius:50%;font-size:24px`, onclick: schliesse, text: '×' })),
     el('div', { stil: 'display:flex;gap:8px' }, feld.wort, feld.knopf), feld.inhalt);
   document.body.append(box); male(); if (!S.q) setTimeout(() => feld.wort.focus(), 100);
 }
@@ -6535,14 +6541,12 @@ function geh(s) { if (window.Massbild) Massbild.weg(); if (!SICHTEN[s] || (s ===
 const start = () => {
   const k = (s, n, t, mal) => { const c = el('canvas', { width: 10, height: 10 }); requestAnimationFrame(() => mal(c)); return el('button', { class: 'kachel', onclick: () => { plopp(); sag(n); geh(s); } }, c, el('span', {}, n), t && el('small', {}, t)); };
   const mm = async (c, s, o) => { const a = await auftrag(s); if (a) miniatur(c, { ...a, key: 'start' + a.key, v: a.grob || 1 }, o); };
-  return [window.Waechter && window.Huelle && Waechter.kameraFeld(), el('div', { class: 'gruppe start' },
+  return [window.SuchApp && el('button', { class: 'knopf haupt', stil: 'width:100%;margin-bottom:12px', html: symbol('lupe', 26), onclick: () => { plopp(); sag('Modelle suchen'); SuchApp.oeffne(); } }, el('span', {}, 'Modelle suchen')),
+    window.DateiApp && (() => { const c = el('canvas', { width: 10, height: 10 }); DateiApp.bild(c); return el('button', { class: 'kachel breit', stil: 'margin-bottom:12px', onclick: () => { plopp(); sag('Modell öffnen'); geh('datei'); } }, c, el('span', {}, 'Modell öffnen', el('small', {}, 'STL und 3MF, zum Beispiel von MakerWorld'))); })(),
+    el('div', { class: 'gruppe start' },
     window.FotoApp && k('scan', 'Original-Scan', 'Erwachsene und Dinge, aus einem Video', c => FotoApp.mini(c)),
     k('figur', 'Comic-Figur', 'Für Kinder, aus Fotos', c => miniPerson(c, kindB(), 'kopf')),
     k('ding', 'Nachbauen', 'Ding oder Tier aus Fotos', c => mm(c, 'ding', { yaw: -.7, pitch: .22 })), window.MassApp && k('mass', 'Nach Maß', 'Bauteile, exakt in Millimetern', c => mm(c, 'mass', { yaw: -.6, pitch: .5 }))),
-    window.DateiApp && (() => { const c = el('canvas', { width: 10, height: 10 }); DateiApp.bild(c); return el('button', { class: 'kachel breit', onclick: () => { plopp(); sag('Modell öffnen'); geh('datei'); } }, c, el('span', {}, 'Modell öffnen', el('small', {}, 'STL und 3MF, zum Beispiel von MakerWorld'))); })(),
-    window.SuchApp && el('button', { class: 'knopf', stil: 'width:100%;margin-top:12px', html: symbol('lupe', 26), onclick: () => { plopp(); sag('Modelle im Netz suchen'); SuchApp.oeffne(); } }, el('span', {}, 'Modelle im Netz suchen: MakerWorld, Printables und mehr')),
-    window.SlicerApp && (() => { const o = el('div', {}); SlicerApp.gibtDateien().then(d => { if (d) o.append(el('button', { class: 'knopf', stil: 'width:100%;margin-top:12px', html: symbol('drucker', 26), onclick: () => { plopp(); SlicerApp.dateien(); } }, el('span', {}, 'Meine Druckdateien'))); }); return o; })(),
-    window.Waechter && el('button', { class: 'knopf', stil: 'width:100%;margin-top:12px', html: symbol('kamera', 26), onclick: () => { plopp(); sag('Druck-Wächter'); Waechter.oeffne(); } }, el('span', {}, 'Druck-Wächter: Kamera passt auf den Druck auf')),
     window.SammApp && SammApp.startTeil(),
     el('div', { class: 'gruppe' }, el('h3', {}, 'Kleine Extras'), el('div', { class: 'start klein' }, k('licht', 'Leuchtbild', '', c => mm(c, 'licht', { yaw: -.35, pitch: .1 })), k('bild', 'Kinderbild', '', c => mm(c, 'bild', { yaw: -.3, pitch: .9 })), k('schild', 'Namensschild', '', c => mm(c, 'schild', { yaw: -.3, pitch: .9 })))),
     el('p', { class: 'hinweis', stil: 'margin:14px 0' }, 'Fotos bleiben auf diesem Gerät. Nur wenn du „Claude schaut“ antippst, geht ein verkleinertes Übersichtsbild an Claude.'), el('button', { class: 'knopf', stil: 'width:100%', html: symbol('zahnrad') + 'Für Eltern', onclick: elternBlatt })];
@@ -6696,7 +6700,8 @@ function elternBlatt() {
 /* ---------- Start ---------- */
 for (const [i, s] of [['#k-haus', 'haus'], ['#k-regal', 'regal'], ['#k-zurueck', 'zurueck'], ['#k-wuerfel', 'wuerfel']]) $(i).innerHTML = symbol(s, 26); $('#k-foto').innerHTML = symbol('kamera', 26) + 'Aus Fotos';
 const tonBild = () => { $('#k-ton').innerHTML = symbol(Z.ton ? 'ton' : 'tonaus', 26); $('#k-ton').setAttribute('aria-pressed', Z.ton); }; tonBild();
-$('#k-haus').onclick = () => { plopp(); geh('start'); }; $('#k-regal').onclick = regalBlatt; $('#k-zurueck').onclick = rueckgaengig; $('#k-wuerfel').onclick = () => Z.sicht === 'start' ? SammApp.zufall() : Z.sicht === 'samm' ? SammApp.wuerfeln() : wuerfeln(); $('#k-ton').onclick = () => { Z.ton = !Z.ton; tonBild(); merke('fw.stand', Z); plopp(); if (Z.ton) sag('Hallo! Ich lese dir vor, was du antippst.'); else { try { speechSynthesis.cancel(); } catch { } D.tts && D.tts.stop && D.tts.stop(); } };
+$('#k-haus').onclick = () => { plopp(); geh('start'); }; /* oben rechts: alles, was mir gehört */ $('#k-regal').onclick = () => { plopp(); const zeile = (sym, n, t, f) => el('button', { class: 'knopf', stil: 'width:100%;margin-top:10px;justify-content:flex-start;text-align:left;gap:12px', html: symbol(sym, 28), onclick: () => { b.zu(); f(); } }, el('span', {}, n, el('small', { stil: 'display:block;font-weight:500;opacity:.75' }, t))), b = blatt('Meine Sachen', zeile('regal', 'Mein Regal', 'Gemerkte Modelle zum Weiterbauen', regalBlatt), window.SlicerApp && zeile('drucker', 'Meine Druckdateien', 'Fertig berechnete Dateien für den Drucker', () => SlicerApp.dateien()), window.Waechter && zeile('kamera', 'Druck-Wächter', 'Die Kamera passt auf den Druck auf', () => Waechter.oeffne())); };
+  if (window.Waechter && window.Huelle) { $('#k-kamera').hidden = false; $('#k-kamera').innerHTML = symbol('kamera', 26); $('#k-kamera').onclick = () => { plopp(); Waechter.live(); }; } $('#k-zurueck').onclick = rueckgaengig; $('#k-wuerfel').onclick = () => Z.sicht === 'start' ? SammApp.zufall() : Z.sicht === 'samm' ? SammApp.wuerfeln() : wuerfeln(); $('#k-ton').onclick = () => { Z.ton = !Z.ton; tonBild(); merke('fw.stand', Z); plopp(); if (Z.ton) sag('Hallo! Ich lese dir vor, was du antippst.'); else { try { speechSynthesis.cancel(); } catch { } D.tts && D.tts.stop && D.tts.stop(); } };
 $('#k-foto').onclick = () => sperre(() => { if (Z.sicht === 'start') geh('figur'); fotoBlatt(); });
 window.App = { auftrag, konfetti, vorBild: [], nachBild: [], tipp: null, $, el, D, miniatur, geh, schriftBild, zeig: () => { }, limit: () => Z.limit, Z: () => Z, R1, R2, aendere, blatt, hinweis, gruppe, kacheln, farben, schalter, regler, fotoFeld, ladeFoto, speichere, dateiname, begrenzt, kopie, frageClaude, blobVon, uebersicht, claudeDa, rest, sag, fanfare, malePanel, baueModell, schnittBlatt, BUNT, cam, male, B: () => B, cv, merke, lies, pause, modell: () => modell, erneuern: f => erneuern.push(f), wortBlatt };
 const boot = d => { if (d && d.Z) { Z = { ...Z, ...d.Z }; verlauf.push(...(d.verlauf || [])); } geh(d && d.Z ? Z.sicht : location.hash.slice(1) || 'start'); };
