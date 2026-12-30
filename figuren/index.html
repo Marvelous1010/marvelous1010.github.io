@@ -210,7 +210,7 @@ label>span,.name{display:block;font-size:15px;color:var(--leise);margin-bottom:4
    Der Schlüssel bleibt auf dem Gerät und geht nur an api.anthropic.com. */
 (function () {
 'use strict';
-const VERSION = '1.16', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const VERSION = '1.17', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const lies = (k, v = '') => { try { return localStorage.getItem(k) || v; } catch { return v; } }, merke = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
 const fehler = (code, text) => Object.assign(new Error(text || code), { code });
 
@@ -4151,6 +4151,10 @@ class Teil {
     for (let k = 0; k < S.n; k++) { const um = st ? (S.hh[min(k + 1, S.n - 1)]) / Math.tan((o.stuetzwinkel || 30) * PI / 180) : 0, q = innenMaske(this.G, this.s, this.ab[k], this.bis[k], um); if (st) { this.In[k] = q[0] || leer; this.Um[k] = q[1] || leer; } else this.In[k] = q || leer; }
     /* Krümel, die mitten in der Luft anfangen (unter 1,3 mm², kurze Zipfel bis 3,2 mm²), hält nichts fest: Das Stück beginnt dort eine Schicht später */
     const { mx, my, mw, gc, L } = this; this.Weg = new Array(S.n).fill(null); for (let k = 1; k < S.n; k++) { if (Bit.leer(Bit.ohne(this.In[k], this.In[k - 1]))) continue; const klein = q => q.n * gc * gc < 1.3 || (q.n * gc * gc < 3.2 && max(q.b[2] - q.b[0], q.b[3] - q.b[1]) * gc <= 2.8), f = Bit.flecken(this.In[k], mx, my, L); if (!f.some(klein)) continue; const un = Bit.dehne(this.In[k - 1], mx, my, 1); let weg = null; f.forEach((q, i) => { if (!klein(q)) return; for (let y = q.b[1]; y <= q.b[3]; y++) for (let x = q.b[0]; x <= q.b[2]; x++) if (L[y * mx + x] === i + 1 && Bit.hat(un, mw, x, y)) return; weg = weg || Bit.neu(mx, my); for (let y = q.b[1]; y <= q.b[3]; y++) for (let x = q.b[0]; x <= q.b[2]; x++) if (L[y * mx + x] === i + 1) weg[y * mw + (x >> 5)] |= 1 << (x & 31); }); if (!weg) continue; this.In[k] = Bit.ohne(this.In[k], weg); if (st) { const r = (S.hh[min(k + 1, S.n - 1)]) / Math.tan((o.stuetzwinkel || 30) * PI / 180) / gc; this.Um[k] = Bit.oder(Bit.ohne(this.Um[k], Bit.dehne(weg, mx, my, ceil(r) + 1)), this.In[k]); } this.Weg[k] = Bit.dehne(weg, mx, my, 2); }
+    /* Nadelspitzen: Läuft ein Horn oder eine Schwanzspitze oben dünner als etwa 1 mm² aus, schmilzt die Spitze beim Drucken und franst aus. Sie wird darum stumpf gelassen. Flache kleine Dinge (i-Punkt) bleiben */
+    for (let k = S.n - 1; k >= 2; k--) { const f = Bit.flecken(this.In[k], mx, my, L); if (!f.some(q => q.n * gc * gc < 1)) continue; const ob = k + 1 < S.n ? Bit.dehne(this.In[k + 1], mx, my, 1) : null, L2 = new Int32Array(mx * my), fu = Bit.flecken(this.In[k - 1], mx, my, L2); let weg = null;
+      f.forEach((q, i) => { if (q.n * gc * gc >= 1) return; let unten = 0; for (let y = q.b[1]; y <= q.b[3]; y++) for (let x = q.b[0]; x <= q.b[2]; x++) if (L[y * mx + x] === i + 1) { if (ob && Bit.hat(ob, mw, x, y)) return; if (!unten && L2[y * mx + x]) unten = L2[y * mx + x]; } if (!unten || fu[unten - 1].n < q.n * 1.12) return; weg = weg || Bit.neu(mx, my); for (let y = q.b[1]; y <= q.b[3]; y++) for (let x = q.b[0]; x <= q.b[2]; x++) if (L[y * mx + x] === i + 1) weg[y * mw + (x >> 5)] |= 1 << (x & 31); });
+      if (!weg) continue; this.In[k] = Bit.ohne(this.In[k], weg); const w2 = Bit.dehne(weg, mx, my, 2); this.Weg[k] = this.Weg[k] ? Bit.oder(this.Weg[k], w2) : w2; }
   }
   /* alle Bahnen der Schicht k. Schmale Grate (Schwanz, Stiel), die erst ab der zweiten Schicht breit genug sind, bekommen schon auf der Platte eine Bahn darunter */
   schicht(k) {
@@ -4397,7 +4401,7 @@ async function schreibe(auftrag, melde = () => { }) {
     }
     /* Kühlung: Kurze Schichten langsamer drucken, damit das Material fest wird */
     const n = M.x.length, scv = 7; let t = zeiten(M, n, scv); if (k > 0 && t.S < F.zeit) { for (let r = 0; r < 3 && t.S < F.zeit * .98; r++) { let b = 0; for (let i = 0; i < n; i++) if (M.art[i] === 1 && M.d[i] < 3) b += t.T[i]; if (b < .01) break; const f = max(.2, b / max(b, F.zeit - (t.S - b))); let ge = false; for (let i = 0; i < n; i++) if (M.art[i] === 1 && M.d[i] < 3 && M.v[i] > F.vmin) { const vn = max(min(F.vmin, M.v[i]), M.v[i] * f); if (vn < M.v[i] - .1) ge = true; M.v[i] = vn; } if (!ge) break; t = zeiten(M, n, scv); } }
-    let warte = 0; if (k > 2 && t.S < 4 && F !== STOFF.tpu && n && !auftrag.vase) warte = min(3, 4 - t.S);
+    /* winzige Schicht (Spitze, Horn): noch langsamer drucken, bis zu 6 mm/s. Früher fuhr die Düse zum Abkühlen zur Seite und wartete; dabei tropfte sie und zog Fäden an die Spitze */ let warte = 0; if (k > 2 && t.S < 4 && F !== STOFF.tpu && n && !auftrag.vase) { const f = max(.2, t.S / 4); for (let i = 0; i < n; i++) if (M.art[i] === 1) M.v[i] = max(6, M.v[i] * f); t = zeiten(M, n, scv); }
     zeitK[k] = t.S * 1.04 + warte + (warte ? .4 : 0); dauer += zeitK[k];
     /* Lüfter dieser Schicht */
     const lu = k < F.aus ? 0 : F.f1 <= F.f0 ? F.f0 : round(F.f0 + (F.f1 - F.f0) * min(1, max(0, (35 - t.S) / max(1, 35 - F.zeit)))), sanft = k < F.aus + 2 && k >= F.aus ? .5 + .25 * (k - F.aus) : 1;
