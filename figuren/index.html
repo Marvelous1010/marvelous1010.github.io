@@ -74,7 +74,7 @@ input[type=range]{padding:0;min-height:44px;accent-color:var(--koralle);backgrou
    Der Schlüssel bleibt auf dem Gerät und geht nur an api.anthropic.com. */
 (function () {
 'use strict';
-const VERSION = '1.35', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const VERSION = '1.36', ORT = 'fw.schluessel', iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const lies = (k, v = '') => { try { return localStorage.getItem(k) || v; } catch { return v; } }, merke = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
 const fehler = (code, text) => Object.assign(new Error(text || code), { code });
 
@@ -4935,7 +4935,7 @@ async function auspacken(b, q) {
 }
 /* Deflate ohne Hilfe des Browsers */
 function inflate(q, gr) {
-  const aus = new Uint8Array(gr); let o = 0, i = 0, bit = 0, n = 0; const hol = k => { while (n < k) { bit |= q[i++] << n; n += 8; } const v = bit & ((1 << k) - 1); bit >>>= k; n -= k; return v; };
+  const aus = new Uint8Array(gr); let o = 0, i = 0, bit = 0, n = 0; const hol = k => { while (n < k) { /* hinter dem Ende kämen nur noch Nullen, und das Auspacken liefe ewig */ if (i > q.length + 8) throw new Error('Die ZIP-Datei ist beschädigt.'); bit |= q[i++] << n; n += 8; } const v = bit & ((1 << k) - 1); bit >>>= k; n -= k; return v; };
   const baum = l => { const z = new Uint16Array(16), ab = new Uint16Array(16), s = []; for (const x of l) z[x]++; z[0] = 0; for (let k = 1; k < 16; k++) ab[k] = ab[k - 1] + z[k - 1]; l.forEach((x, k) => { if (x) s[ab[x]++] = k; }); return { z, s }; }, zeichen = b => { let c = 0, f = 0, x = 0; for (let k = 1; k < 16; k++) { c |= hol(1); const m = b.z[k]; if (c - f < m) return b.s[x + c - f]; x += m; f = (f + m) << 1; c <<= 1; } throw new Error('Die ZIP-Datei ist beschädigt.'); };
   const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], DX = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13]; let ende = 0;
   while (!ende) { ende = hol(1); const art = hol(2); if (art === 0) { bit = 0; n = 0; const l = q[i] | q[i + 1] << 8; i += 4; aus.set(q.subarray(i, i + l), o); i += l; o += l; continue; } let L, D; if (art === 1) { const l = []; for (let k = 0; k < 288; k++) l.push(k < 144 ? 8 : k < 256 ? 9 : k < 280 ? 7 : 8); L = baum(l); D = baum(Array(30).fill(5)); } else { const nl = hol(5) + 257, nd = hol(5) + 1, nc = hol(4) + 4, c = Array(19).fill(0), R = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]; for (let k = 0; k < nc; k++) c[R[k]] = hol(3); const C = baum(c), l = []; while (l.length < nl + nd) { const z = zeichen(C); if (z < 16) l.push(z); else { const w = z === 16 ? l[l.length - 1] : 0; let m = z === 16 ? 3 + hol(2) : z === 17 ? 3 + hol(3) : 11 + hol(7); while (m--) l.push(w); } } L = baum(l.slice(0, nl)); D = baum(l.slice(nl)); }
@@ -5689,7 +5689,7 @@ const P = {
   herz: '<path d="M12 19.600S4 15 4 9.400A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 8 2.200c0 5.600-8 10.200-8 10.200Z" fill="currentColor"/>',
   funke: '<path d="M12 3.600c.8 4.600 3 6.800 7.600 7.600-4.600.8-6.800 3-7.600 7.600-.8-4.600-3-6.800-7.600-7.600 4.600-.8 6.800-3 7.600-7.600Z" fill="currentColor"/><path d="M19 16.400c.3 1.500 1 2.200 2.400 2.400-1.400.300-2.100 1-2.400 2.400-.300-1.400-1-2.100-2.400-2.400 1.400-.200 2.100-.900 2.400-2.400Z" fill="currentColor" stroke="none"/>',
   schloss: '<rect x="5" y="10.600" width="14" height="9.400" rx="2.400"/><path d="M8.200 10.600V8a3.800 3.800 0 0 1 7.600 0v2.600"/>', zahnrad: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3.400v2.800M12 17.800v2.800M3.400 12h2.800M17.800 12h2.800M5.900 5.900l2 2M16.100 16.100l2 2M18.100 5.900l-2 2M7.900 16.100l-2 2"/>',
-  pipette: '<path d="m13.400 7.400 3.200 3.200M5 19l.8-3 7.800-7.800 2.200 2.200L8 18.200Z"/><path d="m13.800 6 2-2a1.900 1.900 0 0 1 2.800 0l1.400 1.400a1.900 1.900 0 0 1 0 2.800l-2 2Z" fill="currentColor"/>', schere: '<path d="M4 8h12v12M8 4v12h12"/>', hand: '<path d="M8.400 12V6.200a1.500 1.500 0 0 1 3 0v4.400-6a1.500 1.500 0 0 1 3 0v6-4.200a1.500 1.500 0 0 1 3 0v7.400c0 3.400-2.200 5.800-5.400 5.800-2.600 0-4-1.200-5.200-3.400l-2-3.600a1.500 1.500 0 0 1 2.500-1.600Z"/>', info: '<circle cx="12" cy="12" r="8.400"/><path d="M12 11v5.200M12 7.800v.1"/>', pfeil: '<path d="m9 5.600 6.400 6.400L9 18.400"/>',
+  pipette: '<path d="m13.400 7.400 3.200 3.200M5 19l.8-3 7.800-7.800 2.200 2.200L8 18.200Z"/><path d="m13.800 6 2-2a1.900 1.900 0 0 1 2.800 0l1.400 1.400a1.900 1.900 0 0 1 0 2.800l-2 2Z" fill="currentColor"/>', schere: '<path d="M4 8h12v12M8 4v12h12"/>', hand: '<path d="M8.400 12V6.200a1.500 1.500 0 0 1 3 0v4.400-6a1.500 1.500 0 0 1 3 0v6-4.200a1.500 1.500 0 0 1 3 0v7.400c0 3.400-2.200 5.800-5.400 5.800-2.600 0-4-1.200-5.200-3.400l-2-3.600a1.500 1.500 0 0 1 2.500-1.600Z"/>', senden: '<path d="M20.400 3.600 3.600 10.300l6.700 3.400 3.400 6.700Z"/><path d="m10.300 13.700 4.300-4.300"/>', info: '<circle cx="12" cy="12" r="8.400"/><path d="M12 11v5.200M12 7.800v.1"/>', pfeil: '<path d="m9 5.600 6.400 6.400L9 18.400"/>',
 };
 root.symbol = (n, g) => `<svg viewBox="0 0 24 24" width="${g || 24}" height="${g || 24}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
 })(typeof self !== 'undefined' ? self : globalThis);
@@ -6514,6 +6514,10 @@ async function bereit() { const S = stand(); let neu_ = false;
   const q = S.teile.filter(t => t.art === 'modell' && t.quelle.key && !geladen.has(t.quelle.key) && !fehlend.has(t.quelle.key)).map(t => t.quelle); if (q.length) { await holeFremd(q); neu_ = true; } if (neu_) setTimeout(nach); }
 async function holeFremd(l) { const quellen = []; for (const q of l) { const e = { key: q.key, a: q.a || SITZ.get(q.key) }; /* Idee mit Schrift: aus ihrem Rezept neu anrühren */ if (!e.a && q.rezept && window.SammApp && Samm.gibt(q.rezept.id)) try { const a0 = await SammApp.auftragVon(q.rezept.id, q.rezept.roh); e.a = { art: a0.art, cfg: a0.cfg }; SITZ.set(q.key, e.a); } catch { } if (!e.a) { fehlend.add(q.key); continue; } if (q.datei && window.DateiApp && DateiApp.id() !== q.datei) { let d = null; try { d = await DateiApp.bytes(q.datei); } catch { } if (!d) { fehlend.add(q.key); continue; } e.name = d.name; e.bytes = d.bytes; } quellen.push(e); }
   let da = {}; try { if (quellen.length) { const r = await A().R1.frag({ was: 'bau-fremd', quellen }); da = r.da || {}; if (r.alle) { geladen.clear(); for (const k of r.alle) geladen.add(k); } } } catch { } for (const q of quellen) if (da[q.key]) { geladen.add(q.key); fehlend.delete(q.key); } else fehlend.add(q.key); return da; }
+/* Modelle, deren Datei gerade erst hereingekommen ist (ein Bau vom Freund): mit ihren Bytes in den Rechenkern legen */
+async function fremdMit(l) { let da = {}; try { const r = await A().R1.frag({ was: 'bau-fremd', quellen: l }); da = r.da || {}; if (r.alle) { geladen.clear(); for (const k of r.alle) geladen.add(k); } } catch { } for (const q of l) if (da[q.key]) { geladen.add(q.key); fehlend.delete(q.key); nochmal.delete(q.key); } else fehlend.add(q.key); return da; }
+/* die Bilder aller Schriften in einer Teileliste, für eine Vorschau außerhalb des eigenen Baus */
+async function bilderFuer(teile) { const bilder = {}; for (const t of teile) if (t.art === 'schrift' && String(t.text).trim()) { const k = Bau.bildKey(t.text, t.w); if (!Bau.bilder.has(k)) try { Bau.bilder.set(k, await A().schriftBild(String(t.text), t.w.g, 4000, t.w.art)); if (Bau.bilder.size > 60) Bau.bilder.delete(Bau.bilder.keys().next().value); } catch { } const b = Bau.bilder.get(k); if (b) bilder[k] = b; } return bilder; }
 async function auftrag() { const S = stand(); if (!S.teile.some(t => !t.loch)) return null; await bereit(); const teile = S.teile.map(t => { const { id, name, gr, ...r } = Bau.sauber(t); return r; }), cfg = { teile, weich: S.weich || 0 }, m = Bau.masse(cfg); if (!m) return null; const v = Bau.feinheit(cfg), bilder = {}; for (const t of teile) if (t.art === 'schrift') { const k = Bau.bildKey(t.text, t.w), b = Bau.bilder.get(k); if (b) bilder[k] = b; }
   return { art: 'bau', cfg: { ...cfg, bilder }, key: JSON.stringify(cfg) + (ampelAn ? '|Ampel' : ''), grob: Math.min(v * 2, max(v, m.duenn * .9)), fein: v, export: v, ampel: ampelAn }; }
 /* ändern: in den Verlauf, neu rechnen, Brett und Liste nachziehen */
@@ -6819,7 +6823,7 @@ async function hole(sicht) { const { hinweis } = A(), o = ORTE.find(q => q[0] ==
   warten('Modell wird geholt …'); try { const a0 = await A().auftrag(sicht); if (!a0) throw 0; await holeAuftrag(a0, name, { sicht, datei: sicht === 'datei' ? DateiApp.id() : '', rezept: sicht === 'samm' ? { art: 'samm', id: SammApp.id(), roh: SammApp.einstellung(SammApp.id()) } : null }); return true; } catch { hinweis('Das Modell ließ sich nicht holen.'); return false; } finally { warten(''); } }
 async function holeIdee(id) { if (voll()) return false; warten('Idee wird geholt …'); try { const roh = SammApp.einstellung(id); await holeAuftrag(await SammApp.auftragVon(id, roh), Samm.hol(id).n, { sicht: 'samm', rezept: { art: 'samm', id, roh } }); return true; } catch { A().hinweis('Die Idee ließ sich nicht holen.'); return false; } finally { warten(''); } }
 /* eine Datei vom Gerät: lesen, hinlegen wie beim Öffnen, als Teil hereinholen. merken = auch für später auf dem Gerät behalten */
-async function holeDatei(name, bytes, merken) { if (voll()) return false; const { hinweis, R1 } = A(), id = name + '|' + bytes.byteLength, key = 'datei|' + hash(id) + '|auto'; if (bytes.byteLength > 2.2e8) { hinweis('Die Datei hat über 200 MB, das schafft ein Handy nicht.'); return false; }
+async function holeDatei(name, bytes, merken) { /* ein Bau vom Freund statt eines Modells: dorthin weiterreichen */ if (window.Schick && Schick.istPaket(bytes)) { Schick.ausDatei(name, bytes); return false; } if (voll()) return false; const { hinweis, R1 } = A(), id = name + '|' + bytes.byteLength, key = 'datei|' + hash(id) + '|auto'; if (bytes.byteLength > 2.2e8) { hinweis('Die Datei hat über 200 MB, das schafft ein Handy nicht.'); return false; }
   warten('Datei wird gelesen …'); try { if (merken && window.DateiApp) await DateiApp.merke(name, bytes); const r = await R1.frag({ was: 'bau-datei', key, name, bytes }, m => warten(m.text + ' …')); if (r.alle) { geladen.clear(); for (const k of r.alle) geladen.add(k); } geladen.add(key); fehlend.delete(key);
     const q = { key, name: String(r.name || name).replace(/\.(stl|3mf|obj|zip)$/i, '').slice(0, 40), a: { art: 'datei', cfg: r.cfg }, datei: id, m: r.m.map(v => r2(v)) }; if (r.farben && r.farben.length === 1) q.eine = r.farben[0]; if (r.original) q.orig = true; aend(() => { neuesTeil('modell', { quelle: q, w: { g: r2(max(...r.m)) }, farbe: '#fafaf8' }); }); return true;
   } catch (e) { hinweis(e && e.message && e.message.length < 170 ? e.message : 'Die Datei ließ sich nicht öffnen.'); return false; } finally { warten(''); } }
@@ -6854,6 +6858,13 @@ function maleAmpel() { const z = E.ampel; if (!z) return; const { el } = A(), e 
     ...(ampelAn ? [el('ul', { class: 'bau-ampel' }, AMPELTEXT.map(([n, t], i) => el('li', {}, el('i', { stil: `background:rgb(${Bau.AMPEL[i]})` }), el('span', {}, el('b', {}, n), ': ' + t + (e && e.fl[i] >= 5 ? ' (' + cm(e.fl[i]) + ')' : e && i ? ' (nichts gefunden)' : ''))))), e && e.fl[2] < 5 && e.fl[3] < 5 ? el('p', { class: 'hinweis', stil: 'margin-top:6px' }, 'Sieht gut aus: kein Überhang, keine zu dünne Stelle.') : e && e.fl[2] >= 5 ? el('p', { class: 'bau-erkl' }, 'Weniger Rot heißt weniger Stützen: Leg flache Seiten nach unten oder stell eine Schräge darunter.') : null] : [])); }
 function nachBau(m) { ampelErg = (ampelAn && m && m.ampel) || null; maleAmpel(); if (m && m.fehlt && m.fehlt.length) { let neu_ = false; for (const k of m.fehlt) if (geladen.delete(k) && (nochmal.get(k) || 0) < 2) { nochmal.set(k, (nochmal.get(k) || 0) + 1); neu_ = true; } if (neu_) setTimeout(() => A().baueModell(), 50); } }
 
+/* ---------- ein ganzer Bau von außen, zum Beispiel von einem Freund ---------- */
+/* ersetzt den eigenen Bau. Erst hingehen, dann ändern: So holt der Pfeil oben links den alten Bau zurück */
+function lade(b) { const { geh, aendere, malePanel, Z } = A(); if (Z().sicht !== 'bau') geh('bau'); for (const t of b.teile) if (t.art === 'modell') { fehlend.delete(t.quelle.key); nochmal.delete(t.quelle.key); }
+  aendere(() => { const S = stand(); S.modus = b.modus; S.teile = b.teile; S.wahl = b.teile[0] ? b.teile[0].id : 0; S.mit = []; S.nr = max(b.nr || 0, b.teile.length); S.weich = b.weich || 0; S.raster = b.raster || 1; S.name = b.name || ''; }, { leise: true }); feld = ''; mal = ''; blick = {}; ampelErg = null; passe(true); malePanel(); }
+/* Liegt hier etwas Eigenes, um das es schade wäre? Das unberührte Viereck vom Anfang zählt nicht */
+const ohneNr = l => JSON.stringify(l.map(t => { const { id, ...r } = t; return r; })), eigen = () => { const S = stand(); return S.teile.length > 0 && ohneNr(S.teile) !== ohneNr(neu().teile); };
+
 /* ---------- Tafel ---------- */
 const MAL = { frei: 'frei', flaeche: 'flaeche', drehteil: 'dreh' };
 function malNeu() { for (const k of document.querySelectorAll('.bau-neu .kachel[data-art]')) k.setAttribute('aria-pressed', !!mal && MAL[k.dataset.art] === mal); if (E.brett) E.brett.style.cursor = mal ? 'crosshair' : '';
@@ -6873,7 +6884,7 @@ function panel() {
   const ansR = el('div', { class: 'dreh3', role: 'group', 'aria-label': 'Blick auf das Zeichenbrett' }), maleAnsicht = () => { ansR.replaceChildren(...ANSICHT.map(([k, n]) => el('button', { class: 'knopf klein', 'aria-pressed': ans === k, onclick: () => { ans = k; mal = ''; malNeu(); maleAnsicht(); maleBrett(); } }, n))); };
   maleAnsicht(); const brettBox = el('div', { class: 'bau-rahmen' }, el('div', { class: 'bau-brett' }, brett, sagt, massEl), el('div', { class: 'bau-leiste' }, el('button', { class: 'bau-rund', 'aria-label': 'Näher heran', onclick: zoom(-1) }, '+'), el('button', { class: 'bau-rund', 'aria-label': 'Weiter weg', onclick: zoom(1) }, '−'), el('button', { class: 'bau-rund', 'aria-label': 'Alles zeigen', html: symbol('haus', 20), onclick: () => { passe(true); maleBrett(); } }), el('div', { class: 'bau-griff', 'aria-hidden': 'true' }, el('span', {}, 'hier wischen zum Blättern'))));
   const malZ = el('div', { class: 'zeile', hidden: true, stil: 'gap:8px;margin-top:8px;flex-wrap:wrap' }), liste = el('div', { class: 'bau-chips', role: 'group', 'aria-label': 'Deine Teile' }), mehrZ = el('div', {}), karte = el('div', { class: 'bau-karte' }), warn = el('div', {}), ampel = el('div', {}); E.malZ = malZ; E.liste = liste; E.mehrZ = mehrZ; E.karte = karte; E.warn = warn; E.ampel = ampel;
-  const vor = Bau.VORLAGEN.filter(v => v.st <= st).map(v => { const c = el('canvas', { width: 232, height: 232 }); setTimeout(() => { if (c.isConnected) miniatur(c, { art: 'bau', cfg: { teile: Bau.vorlage(v.id) }, key: 'bauv' + v.id, teiler: 52 }, { yaw: -.5, pitch: v.st ? .32 : .8 }); }, 40); return el('button', { class: 'kachel', stil: 'flex:0 0 104px', onclick: () => { aend(() => { S.teile = Bau.vorlage(v.id); S.nr = S.teile.length; S.wahl = S.teile[0].id; S.mit = []; }); feld = ''; blick = {}; passe(true); malePanel(); hinweis('„' + v.n + '“ geladen. Mit dem Pfeil oben links kommst du zurück.'); } }, c, v.n); });
+  const vor = Bau.VORLAGEN.filter(v => v.st <= st).map(v => { const c = el('canvas', { width: 232, height: 232 }); setTimeout(() => { if (c.isConnected) miniatur(c, { art: 'bau', cfg: { teile: Bau.vorlage(v.id) }, key: 'bauv' + v.id, teiler: 52 }, { yaw: -.5, pitch: v.st ? .32 : .8 }); }, 40); return el('button', { class: 'kachel', stil: 'flex:0 0 104px', onclick: () => { aend(() => { S.teile = Bau.vorlage(v.id); S.nr = S.teile.length; S.wahl = S.teile[0].id; S.mit = []; S.name = v.n; }); feld = ''; blick = {}; passe(true); malePanel(); hinweis('„' + v.n + '“ geladen. Mit dem Pfeil oben links kommst du zurück.'); } }, c, v.n); });
   const mehr = st > 1 ? gruppe('Für das ganze Modell', el('div', { class: 'gruppe', stil: 'margin-top:0' }, el('h3', {}, 'Raster beim Ziehen'), el('div', { class: 'dreh3', stil: 'margin-top:0;grid-template-columns:repeat(5,minmax(0,1fr))' }, [.1, .5, 1, 5, 10].map(g => el('button', { class: 'knopf klein', 'aria-pressed': (S.raster || 1) === g, onclick: () => { aend(() => { S.raster = g; }); malePanel(); } }, zahl(g)))), el('p', { class: 'bau-erkl' }, 'In Millimetern. Beim Ziehen auf dem Zeichenbrett rastet alles auf diesen Schritt ein. In die Felder kannst du jeden Wert tippen.')),
     el('div', { class: 'gruppe' }, el('h3', {}, 'Teile weich verschmelzen'), el('div', { class: 'dreh3', stil: 'margin-top:0;grid-template-columns:repeat(5,minmax(0,1fr))' }, [0, 1, 2, 4, 8].map(g => el('button', { class: 'knopf klein', 'aria-pressed': (S.weich || 0) === g, onclick: () => { aend(() => { S.weich = g; }); malePanel(); } }, zahl(g)))), el('p', { class: 'bau-erkl' }, 'In Millimetern. 0 heißt: scharfe Kanten, wo sich Teile treffen. Größer: Die Teile fließen ineinander, wie aus Knete.'))) : null;
   /* Claude: neu bauen oder das eigene Modell weiterbauen */
@@ -6885,10 +6896,11 @@ function panel() {
     gruppe('Zeichenbrett', st > 0 ? ansR : null, brettBox, malZ, el('p', { class: 'bau-erkl' }, (st > 0 ? 'Teil mit dem Finger verschieben. An den weißen Punkten ziehen: größer, kleiner, drehen. Im Blick von vorn oder von der Seite hebst du ein Teil hoch.' : 'Teil mit dem Finger verschieben. An den weißen Punkten ziehen: größer oder kleiner. Oben wächst dein Modell gleich mit.') + ' Kanten und Mitten rasten aneinander ein, eine rote Linie zeigt es. Mit zwei Fingern holst du das Brett näher heran. Zum Weiterblättern auf dem Streifen rechts oder auf einer freien Stelle wischen.')),
     gruppe('Deine Teile', liste, mehrZ), karte, warn, gruppe('Lässt es sich gut drucken?', ampel), mehr, claude,
     vor.length ? el('div', { class: 'gruppe', id: 'bau-beispiele' }, el('h3', {}, 'Fertige Beispiele zum Verändern'), el('div', { class: 'arten', stil: 'margin:0 -4px;padding-left:4px;padding-right:4px' }, vor), el('p', { class: 'bau-erkl' }, 'Ein Beispiel ersetzt, was du gerade gebaut hast. Danach kannst du jedes Teil anfassen und ändern.')) : null,
-    gruppe(null, el('button', { class: 'knopf klein', onclick: () => { if (!S.teile.length) return; aend(() => { S.teile = []; S.wahl = 0; S.mit = []; }); passe(true); malePanel(); hinweis('Alles gelöscht. Mit dem Pfeil oben links kommt es zurück.'); } }, 'Alles löschen und neu anfangen'))];
+    window.Schick ? el('div', { class: 'gruppe', id: 'bau-freund' }, el('h3', {}, 'Mit einem Freund bauen'), el('div', { class: 'dreh3', stil: 'margin-top:0;' + ZWEI }, kn('Bau schicken', () => Schick.sende(), { id: 'k-bau-schicken' }), kn('Bau öffnen', () => Schick.hole(), { id: 'k-bau-oeffnen' })), el('p', { class: 'bau-erkl' }, 'Schick deinen Bau als Link oder Datei an einen Freund. Er öffnet ihn in seiner App, baut weiter oder druckt ihn. Genauso öffnest du hier, was er dir schickt.')) : null,
+    gruppe(null, el('button', { class: 'knopf klein', onclick: () => { if (!S.teile.length) return; aend(() => { S.teile = []; S.wahl = 0; S.mit = []; S.name = ''; }); passe(true); malePanel(); hinweis('Alles gelöscht. Mit dem Pfeil oben links kommt es zurück.'); } }, 'Alles löschen und neu anfangen'))];
 }
 const bild = c => A().miniatur(c, { art: 'bau', cfg: { teile: Bau.vorlage('haus') }, key: 'bauvhaus', teiler: 52 }, { yaw: -.55, pitch: .3 });
-window.BauApp = { auftrag, panel, bild, nachBau, titel: () => 'Eigenbau', stand, blick: () => ({ ...blick[ans], ans, achse, mal }), hauptfarbe: () => (stand().teile.find(t => !t.loch) || { farbe: '#53b7ec' }).farbe, hole: async s => { if (await hole(s)) { blick = {}; A().geh('bau'); } }, worte: WORTE };
+window.BauApp = { auftrag, panel, bild, nachBau, titel: () => 'Eigenbau', stand, blick: () => ({ ...blick[ans], ans, achse, mal }), hauptfarbe: () => (stand().teile.find(t => !t.loch) || { farbe: '#53b7ec' }).farbe, hole: async s => { if (await hole(s)) { blick = {}; A().geh('bau'); } }, worte: WORTE, lade, eigen, fremdMit, bilderFuer, stufen: STUFEN.map(q => q[0]) };
 })();
 </script>
 <script>
@@ -7020,7 +7032,7 @@ async function lade(name, bytes, gemerkt) {
   warte(''); if (!gemerkt) lege(name, bytes); geh('datei'); sag(S.name);
 }
 const fehler = (name, text) => { const { el, blatt } = A(); blatt('Das ließ sich nicht öffnen', el('p', {}, el('b', {}, name)), el('p', { stil: 'margin-top:8px' }, text)); };
-async function oeffne(f) { if (!f) return; if (f.size > 2.2e8) return fehler(f.name, 'Die Datei hat über 200 MB, das schafft ein Handy nicht.'); await lade(f.name, await f.arrayBuffer()); }
+async function oeffne(f) { if (!f) return; if (f.size > 2.2e8) return fehler(f.name, 'Die Datei hat über 200 MB, das schafft ein Handy nicht.'); const bytes = await f.arrayBuffer(); /* ein Bau vom Freund statt eines Modells */ if (window.Schick && Schick.istPaket(bytes)) return Schick.ausDatei(f.name, bytes); await lade(f.name, bytes); }
 /* Mehrere Dateien auf einmal: zusammen in ein ZIP ohne Verdichtung, das liest der Rechner ohnehin */
 async function oeffneAlle(l) { l = [...l]; if (l.length === 1) return oeffne(l[0]); if (l.reduce((x, f) => x + f.size, 0) > 2.2e8) return fehler(l.length + ' Dateien', 'Zusammen sind sie über 200 MB groß. Öffne sie bitte einzeln.'); return lade(l.length + ' Modelle.zip', zipBauen(await Promise.all(l.map(async f => [f.name, new Uint8Array(await f.arrayBuffer())])))); }
 function zipBauen(l) { const T = new TextEncoder(), crc = (() => { const t = new Uint32Array(256).map((_, i) => { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }); return b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; })(), st = [], ver = []; let o = 0; for (const [n, b] of l) { const N = T.encode(n), c = crc(b), k = new DataView(new ArrayBuffer(30)), v = new DataView(new ArrayBuffer(46)); k.setUint32(0, 0x04034b50, true); k.setUint16(4, 20, true); k.setUint16(6, 0x800, true); k.setUint32(14, c, true); k.setUint32(18, b.length, true); k.setUint32(22, b.length, true); k.setUint16(26, N.length, true); v.setUint32(0, 0x02014b50, true); v.setUint16(4, 20, true); v.setUint16(6, 20, true); v.setUint16(8, 0x800, true); v.setUint32(16, c, true); v.setUint32(20, b.length, true); v.setUint32(24, b.length, true); v.setUint16(28, N.length, true); v.setUint32(42, o, true); st.push(new Uint8Array(k.buffer), N, b); ver.push(new Uint8Array(v.buffer), N); o += 30 + N.length + b.length; } const g = ver.reduce((s, q) => s + q.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, l.length, true); e.setUint16(10, l.length, true); e.setUint32(12, g, true); e.setUint32(16, o, true); const aus = new Uint8Array(o + g + 22); let w = 0; for (const q of [...st, ...ver, new Uint8Array(e.buffer)]) { aus.set(q, w); w += q.length; } return aus.buffer; }
@@ -7404,6 +7416,203 @@ window.ExtraApp = { finder, geburtstag, doktor, zeichnung, hand, messen, umriss,
 })();
 </script>
 <script>
+/* Bau an einen Freund schicken und einen Bau vom Freund öffnen.
+   Als Link steckt der ganze Bau in der Adresse hinter dem #. Dieses Stück schickt ein Browser nie an einen Server: Es wird nichts hochgeladen.
+   Als Datei (.fwbau) kommen die hereingeholten Modell-Dateien mit.
+   Was hereinkommt, ist fremd. Es wird Feld für Feld neu aufgebaut, Unbekanntes fällt weg, und geöffnet wird erst nach einem Tippen. */
+(function () {
+'use strict';
+const A = () => window.App, { max, min, round, abs } = Math;
+const ADRESSE = 'https://marvelous1010.github.io/figuren/', ENDUNG = '.fwbau', MAGIE = [70, 87, 66, 65, 85, 49, 10] /* FWBAU1 und Zeilenende */, FORMAT = 1;
+const LINK_MAX = 7000, TEXT_MAX = 400000, KOPF_MAX = 1e6, PAKET_MAX = 1.2e8, DATEI_MAX = 9e7, TEILE_MAX = 300, BILD_MAX = 1.5e7, MIT = new Set(['figur', 'ding', 'mass']);
+const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alsApp = () => navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const zahl = v => String(round(v * 10) / 10).replace('.', ','), mb = n => n < 1e5 ? max(1, round(n / 1000)) + ' kB' : zahl(n / 1e6) + ' MB', klar = (t, n) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
+const sag = t => Object.assign(new Error(t), { freundlich: true }), hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const KEIN = 'Das ist kein Bau aus der Figuren-Werkstatt.', KAPUTT = 'Der Link ist beschädigt oder nicht ganz kopiert. Bitte den ganzen Link noch einmal kopieren.', KAPUTT_D = 'Die Datei ist beschädigt. Bitte deinen Freund, sie noch einmal zu schicken.', NEUER = 'Dieser Bau kommt aus einer neueren Version der App. Bitte erst die App aktualisieren (unter „Für Eltern“), dann noch einmal öffnen.', GROSS = 'Der Bau ist zu groß für ein Handy.';
+
+/* Ein Link, der die App geöffnet hat: gleich festhalten, die App räumt die Adresse beim Start auf. Übersteht auch ein Neuladen durch ein Update */
+let wartend = ''; const halte = h => { wartend = h; try { sessionStorage.setItem('fw.schick', h); } catch { } }; if (/^#bau=/.test(location.hash)) halte(location.hash); else try { wartend = sessionStorage.getItem('fw.schick') || ''; } catch { }
+const erledigt = () => { wartend = ''; try { sessionStorage.removeItem('fw.schick'); } catch { } };
+
+/* ---------- Text und Bytes ---------- */
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const un64 = s => { const t = atob(s.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+async function presse(u) { if (typeof CompressionStream === 'undefined') return null; try { return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch { return null; } }
+/* auspacken, aber nie mehr als angekündigt und nie mehr als erlaubt */
+async function entpresse(u, gr) {
+  if (!(gr > 0 && gr <= TEXT_MAX)) throw new Error('Länge');
+  if (typeof DecompressionStream !== 'undefined') { let zuviel = false; try { const r = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), aus = new Uint8Array(gr); let o = 0; for (;;) { const { done, value } = await r.read(); if (done) break; if (o + value.length > gr) { zuviel = true; try { r.cancel(); } catch { } break; } aus.set(value, o); o += value.length; } if (!zuviel && o === gr) return aus; zuviel = true; } catch { } if (zuviel) throw new Error('Länge'); }
+  return window.Einlesen.inflate(u, gr);
+}
+/* fremde Daten auf schlichte Werte zurückschneiden: keine Riesen, keine Fallen in den Namen */
+function rein(v, tief = 0, z = { n: 0 }) {
+  if (++z.n > 6000 || tief > 12) throw new Error('zu verschachtelt'); if (v === null || typeof v === 'boolean') return v; if (typeof v === 'number') return Number.isFinite(v) ? max(-1e7, min(1e7, v)) : 0; if (typeof v === 'string') return v.slice(0, 300);
+  if (Array.isArray(v)) return v.slice(0, 800).map(x => rein(x, tief + 1, z)); if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v).slice(0, 200)) { if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue; o[k.slice(0, 60)] = rein(v[k], tief + 1, z); } return o; } return null;
+}
+/* Lage einer Datei im Bau: Drehung, Maßstab, weggelassene Teile */
+const dateiCfg = c => { c = c || {}; const R = Array.isArray(c.R) && c.R.length === 9 && c.R.every(v => typeof v === 'number' && Number.isFinite(v) && abs(v) <= 1.0001) ? c.R.slice() : null, f = Number(c.f); if (!R || !(f > 1e-4 && f < 1e4)) return null; return { R, f, ohne: (Array.isArray(c.ohne) ? c.ohne : []).slice(0, 500).map(v => v | 0).filter(v => v >= 0 && v < 1e5) }; };
+
+/* ---------- packen ---------- */
+/* Was mit kann: gezeichnete Teile, Ideen aus der Sammlung (als Rezept), Dateien (mit ihren Bytes), Figur, Ding und Maß-Teil (als Bauplan). Scans liegen nur im Speicher dieses Geräts */
+async function packe() {
+  const S = BauApp.stand(), teile = [], dateien = [], ohne = [], da = new Map();
+  for (const t0 of S.teile) {
+    const t = Bau.sauber(t0);
+    if (t.art === 'modell') {
+      const q = t.quelle, n = { key: q.key, name: q.name, m: q.m }; if (q.eine) n.eine = q.eine; if (q.orig) n.orig = true; let ok = false;
+      if (q.rezept) { n.rezept = q.rezept; ok = true; }
+      else if (q.datei && q.a && q.a.art === 'datei' && !q.a.umbau) {
+        const cfg = dateiCfg(q.a.cfg); let d = da.get(q.datei);
+        if (cfg && d === undefined) { d = null; try { d = window.DateiApp ? await DateiApp.bytes(q.datei) : null; } catch { } if (d && (!d.bytes || d.bytes.byteLength > DATEI_MAX || d.name + '|' + d.bytes.byteLength !== q.datei)) d = null; da.set(q.datei, d); if (d) dateien.push({ id: q.datei, name: d.name, bytes: d.bytes }); }
+        if (cfg && d) { n.datei = q.datei; n.a = { art: 'datei', cfg }; ok = true; }
+      } else if (q.a && MIT.has(q.a.art) && !q.a.umbau && !q.datei) { try { const a = rein({ art: q.a.art, cfg: q.a.cfg }); if (JSON.stringify(a).length < 30000) { n.a = a; ok = true; } } catch { } }
+      if (!ok) { if (!ohne.includes(q.name)) ohne.push(q.name); continue; }
+      t.quelle = n;
+    }
+    teile.push(t);
+  }
+  return { bau: { modus: S.modus, weich: S.weich || 0, raster: S.raster || 1, teile }, dateien, ohne };
+}
+const kopfVon = (P, name) => ({ fw: 'bau', v: FORMAT, app: (window.Huelle && Huelle.version) || '', name: klar(name, 30), bau: P.bau });
+const basis = () => window.Huelle && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : ADRESSE;
+async function alsLink(kopf) { const u = new TextEncoder().encode(JSON.stringify(kopf)), z = await presse(u); /* das .fw am Ende schützt die letzten Zeichen: Manche Nachrichten-Apps schneiden einem Link ein - oder _ am Ende ab */ return basis() + '#bau=' + (z && z.length < u.length ? '1.' + u.length + '.' + b64(z) : '0.' + u.length + '.' + b64(u)) + '.fw'; }
+function alsDatei(kopf, dateien) {
+  const k = new TextEncoder().encode(JSON.stringify({ ...kopf, dateien: dateien.map(d => ({ id: d.id, name: d.name, gross: d.bytes.byteLength })) })), o0 = MAGIE.length + 4, n = o0 + k.length + dateien.reduce((s, d) => s + d.bytes.byteLength, 0); if (n > PAKET_MAX) throw sag('Zusammen sind die Modelle über 120 MB groß. Das ist zu viel zum Verschicken.');
+  const aus = new Uint8Array(n); aus.set(MAGIE); new DataView(aus.buffer).setUint32(MAGIE.length, k.length, true); aus.set(k, o0); let o = o0 + k.length; for (const d of dateien) { aus.set(new Uint8Array(d.bytes), o); o += d.bytes.byteLength; } return aus;
+}
+
+/* ---------- lesen und prüfen ---------- */
+const istPaket = b => { if (!b) return false; const u = b instanceof Uint8Array ? b : new Uint8Array(b, 0, min(b.byteLength, MAGIE.length)); return u.length >= MAGIE.length && MAGIE.every((v, i) => u[i] === v); };
+const istLink = t => /bau=[01]\.\d{1,7}\.[A-Za-z0-9_-]{8,}/.test(String(t || ''));
+async function ausText(text) {
+  const m = /bau=([01])\.(\d{1,7})\.([A-Za-z0-9_-]{8,})/.exec(String(text || '')); if (!m) throw sag(/bau=/.test(String(text || '')) ? KAPUTT : KEIN); const gr = +m[2]; if (!(gr > 0 && gr <= TEXT_MAX) || m[3].length > TEXT_MAX * 1.4) throw sag(GROSS);
+  let k; try { let u = un64(m[3]); if (m[1] === '1') u = await entpresse(u, gr); if (u.length !== gr) throw 0; k = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u)); } catch { throw sag(KAPUTT); }
+  return pruefe(k, []);
+}
+function ausBytes(buf) {
+  const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf); if (!istPaket(u)) throw sag('Das ist keine Bau-Datei aus der Figuren-Werkstatt. Sie endet auf „' + ENDUNG + '“.'); if (u.length > PAKET_MAX) throw sag(GROSS);
+  const o0 = MAGIE.length + 4; if (u.length < o0 + 2) throw sag(KAPUTT_D); const kl = new DataView(u.buffer, u.byteOffset, u.byteLength).getUint32(MAGIE.length, true); if (kl > KOPF_MAX || o0 + kl > u.length) throw sag(KAPUTT_D);
+  let k; try { k = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u.subarray(o0, o0 + kl))); } catch { throw sag(KAPUTT_D); } if (!k || typeof k !== 'object') throw sag(KAPUTT_D);
+  const dateien = []; let o = o0 + kl; for (const q of (Array.isArray(k.dateien) ? k.dateien : []).slice(0, 8)) { const g = q && q.gross, name = String((q && q.name) || '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 200); if (!Number.isInteger(g) || g <= 0 || g > DATEI_MAX || o + g > u.length || !name) throw sag(KAPUTT_D); dateien.push({ id: name + '|' + g, name, bytes: u.slice(o, o + g).buffer }); o += g; }
+  return pruefe(k, dateien);
+}
+/* aus dem fremden Kopf einen sauberen Bau machen. Jedes Teil geht durch dieselbe Prüfung wie ein selbst gezeichnetes */
+function pruefe(k, dateien) {
+  if (!k || typeof k !== 'object' || k.fw !== 'bau' || !k.bau || typeof k.bau !== 'object' || !Array.isArray(k.bau.teile)) throw sag(KEIN); if (!(typeof k.v === 'number' && k.v >= 1)) throw sag(KEIN); if (k.v > FORMAT) throw sag(NEUER);
+  const roh = k.bau, kennt = new Set(Bau.ARTEN.map(a => a.id)), ids = new Map(dateien.map(d => [d.id, d])), teile = [], modelle = [], fehlt = [], gebraucht = new Set(); let weg = max(0, roh.teile.length - TEILE_MAX);
+  for (const t0 of roh.teile.slice(0, TEILE_MAX)) {
+    if (!t0 || typeof t0 !== 'object' || Array.isArray(t0) || !kennt.has(t0.art)) { weg++; continue; } let t; try { t = Bau.sauber({ ...t0, id: teile.length + 1 }); } catch { weg++; continue; }
+    if (t.art === 'modell') {
+      const q = t.quelle, n = { key: q.key, name: klar(q.name, 40) || 'Modell', m: q.m, a: null, datei: '' }; if (q.eine) n.eine = q.eine; if (!/^[\w|.:\- ]{1,120}$/.test(q.key) || modelle.length >= 4) { weg++; continue; }
+      if (q.rezept) { if (!(window.Samm && Samm.gibt(q.rezept.id))) { weg++; continue; } let r = {}; try { r = rein(q.rezept.roh); } catch { } n.rezept = { art: 'samm', id: q.rezept.id, roh: r }; }
+      else if (q.datei) { const cfg = q.a && q.a.art === 'datei' ? dateiCfg(q.a.cfg) : null; if (!cfg) { weg++; continue; } n.datei = q.datei.slice(0, 260); n.a = { art: 'datei', cfg }; if (q.orig) n.orig = true; if (ids.has(n.datei)) gebraucht.add(n.datei); else if (!fehlt.includes(n.name)) fehlt.push(n.name); }
+      else if (q.a && MIT.has(q.a.art) && !q.a.umbau) { try { n.a = rein({ art: q.a.art, cfg: q.a.cfg }); if (JSON.stringify(n.a).length >= 30000) throw 0; } catch { weg++; continue; } }
+      else { weg++; continue; }
+      t.quelle = n; modelle.push(n.name);
+    }
+    teile.push(t);
+  }
+  if (!teile.some(t => !t.loch)) throw sag(weg ? 'In diesem Bau ist nichts, was diese Version der App kennt. Bitte erst die App aktualisieren.' : 'Dieser Bau ist leer.');
+  /* Gruppen bekommen frische Nummern hinter den Teilen, damit sich später nichts in die Quere kommt */ const gr = new Map(); let nr = teile.length; for (const t of teile) if (t.gr) { if (!gr.has(t.gr)) gr.set(t.gr, ++nr); t.gr = gr.get(t.gr); }
+  const w = Number(roh.weich), ra = Number(roh.raster);
+  return { name: klar(k.name, 30), bau: { modus: BauApp.stufen.includes(roh.modus) ? roh.modus : BauApp.stufen[BauApp.stufen.length - 1], weich: Number.isFinite(w) ? min(max(w, 0), 8) : 0, raster: [.1, .5, 1, 5, 10].includes(ra) ? ra : 1, teile, nr }, dateien: dateien.filter(d => gebraucht.has(d.id)), modelle, weg, fehlt };
+}
+
+/* ---------- Blätter ---------- */
+const warten = t => { const w = A().$('#warten'); if (!w) return; w.hidden = !t; w.textContent = t || 'rechnet …'; };
+const beimSchliessen = (b, f) => { const ort = document.querySelector('#blaetter'); if (!ort || !window.MutationObserver) return; const o = new MutationObserver(() => { if (!b.isConnected) { o.disconnect(); f(); } }); o.observe(ort, { childList: true, subtree: true }); };
+async function kopiere(text) { try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; } } catch { } try { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-999px;top:0;opacity:0'; document.body.append(t); t.select(); t.setSelectionRange(0, text.length); const ok = document.execCommand('copy'); t.remove(); return !!ok; } catch { return false; } }
+const fehlerBlatt = e => { const { el, blatt } = A(); blatt('Das ließ sich nicht öffnen', el('p', {}, e && e.freundlich ? e.message : KAPUTT)); };
+const teileText = n => n === 1 ? '1 Teil' : n + ' Teile', masseText = teile => { let m = null; try { m = Bau.masse({ teile }); } catch { } return m ? ', ' + m.d.map(v => zahl(v)).join(' × ') + ' mm' : ''; };
+
+/* --- schicken --- */
+async function sende() {
+  const { el, blatt, hinweis, speichere, dateiname, merke, Z } = A(), S = BauApp.stand(); if (!S.teile.some(t => !t.loch)) return hinweis('Bau erst etwas. Dann kannst du es schicken.');
+  const name = el('input', { id: 'f-schick-name', type: 'text', maxlength: 30, value: S.name || '', placeholder: 'Zum Beispiel Vogelhaus', autocomplete: 'off', enterkeyhint: 'done' }), ort = el('div', { stil: 'margin-top:14px' }, el('p', { class: 'hinweis' }, 'Wird gepackt …'));
+  const b = blatt('An einen Freund schicken', el('label', { stil: 'display:block' }, el('span', {}, 'Wie heißt dein Bau?'), name), ort);
+  let P = null; try { P = await packe(); } catch { } if (!b.isConnected) return; if (!P || !P.bau.teile.some(t => !t.loch)) { ort.replaceChildren(el('p', { class: 'hinweis fehler' }, P && P.ohne.length ? `Dein Bau besteht nur aus ${P.ohne.map(q => '„' + q + '“').join(', ')}. Das liegt nur auf diesem Gerät und lässt sich nicht verschicken.` : 'Der Bau ließ sich nicht packen.')); return; }
+  const titel = () => klar(name.value, 30), merkeName = () => { if ((S.name || '') === titel()) return; S.name = titel(); merke('fw.stand', Z()); }; let link = '', fuer = null;
+  const linkNeu = async () => { const t = titel(), l = await alsLink(kopfVon(P, t)); if (t === titel()) { link = l; fuer = t; } }; await linkNeu(); if (!b.isConnected) return;
+  const nachricht = () => `Schau mal, mein Bau${titel() ? ' „' + titel() + '“' : ''} aus der Figuren-Werkstatt. Tippe auf den Link:\n${link}`;
+  const feld = el('textarea', { rows: 3, readonly: '', hidden: '', 'aria-label': 'Link zum Kopieren', stil: 'width:100%;margin-top:10px;font-size:13px' }), zeigFeld = () => { feld.hidden = false; feld.value = link; feld.focus(); feld.select(); hinweis('Markiere den Link und kopiere ihn.'); };
+  const alsDateiSichern = async () => { merkeName(); let u; try { u = alsDatei(kopfVon(P, titel()), P.dateien); } catch (e) { return hinweis(e && e.freundlich ? e.message : 'Die Datei ließ sich nicht packen.'); } await speichere(dateiname(titel() || 'Mein Bau') + ENDUNG, u.buffer, () => hinweis('Schick die Datei jetzt deinem Freund.')); };
+  const mal = () => {
+    const mitLink = !P.dateien.length && link.length <= LINK_MAX, k = [el('p', { class: 'hinweis' }, teileText(P.bau.teile.length) + masseText(P.bau.teile) + '.')];
+    if (P.ohne.length) k.push(el('p', { class: 'hinweis fehler', stil: 'margin-top:8px' }, `Nicht mit dabei: ${P.ohne.map(q => '„' + q + '“').join(', ')}. Das liegt nur auf diesem Gerät und lässt sich nicht verschicken.`));
+    if (mitLink) k.push(el('button', { class: 'knopf haupt', id: 'k-schick-link', stil: 'width:100%;margin-top:14px', html: symbol('senden', 26), onclick: async () => { merkeName(); if (fuer !== titel()) await linkNeu(); if (navigator.share) { try { await navigator.share({ text: nachricht() }); return; } catch (e) { if (e && e.name === 'AbortError') return; } } if (await kopiere(link)) hinweis('Link kopiert. Füg ihn in eine Nachricht an deinen Freund ein.'); else zeigFeld(); } }, el('span', {}, 'Link schicken')),
+      el('div', { class: 'dreh3', stil: 'grid-template-columns:repeat(2,minmax(0,1fr))' }, el('button', { class: 'knopf klein', id: 'k-schick-kopie', onclick: async () => { merkeName(); if (fuer !== titel()) await linkNeu(); if (await kopiere(link)) hinweis('Link kopiert'); else zeigFeld(); } }, 'Link kopieren'), el('button', { class: 'knopf klein', id: 'k-schick-datei', onclick: alsDateiSichern }, 'Als Datei')), feld,
+      el('p', { class: 'bau-erkl', stil: 'margin-top:12px' }, 'Der ganze Bau steckt im Link. Es wird nichts hochgeladen.'));
+    else { const g = P.dateien.reduce((s, d) => s + d.bytes.byteLength, 0); k.push(el('p', { class: 'hinweis', stil: 'margin-top:8px' }, P.dateien.length ? `In deinem Bau ${P.dateien.length === 1 ? 'steckt ein Modell' : 'stecken ' + P.dateien.length + ' Modelle'} aus einer Datei (${P.dateien.map(d => d.name).join(', ')}, ${mb(g)}). Das passt in keinen Link. Dein Freund bekommt deshalb alles zusammen in einer Datei.` : 'Dein Bau ist zu groß für einen Link. Dein Freund bekommt ihn deshalb als Datei.'),
+      el('button', { class: 'knopf haupt', id: 'k-schick-datei', stil: 'width:100%;margin-top:14px', html: symbol('senden', 26), onclick: alsDateiSichern }, el('span', {}, 'Datei schicken'))); }
+    k.push(el('p', { class: 'bau-erkl', stil: 'margin-top:12px' }, mitLink ? 'So öffnet dein Freund den Bau: Er tippt auf den Link. Hat er die App auf dem Home-Bildschirm, kopiert er den Link, öffnet die App und tippt oben rechts auf das Regal, dann auf „Bau von einem Freund“.' : 'So öffnet dein Freund den Bau: Er sichert die Datei in „Dateien“, öffnet die App und tippt oben rechts auf das Regal, dann auf „Bau von einem Freund“.'),
+      el('p', { class: 'bau-erkl' }, 'Mit geht nur dein Bau: Teile, Maße, Farben und Schrift. Keine Fotos, keine Einstellungen, kein Claude-Schlüssel.'));
+    ort.replaceChildren(...k);
+  };
+  let uhr = 0; name.addEventListener('input', () => { clearTimeout(uhr); uhr = setTimeout(() => linkNeu().then(() => { if (b.isConnected && !feld.hidden) feld.value = link; }), 250); }); name.addEventListener('change', merkeName); mal();
+}
+
+/* --- öffnen --- */
+function hole() {
+  const { el, blatt, hinweis } = A(), feld = el('textarea', { id: 'f-schick-link', rows: 3, placeholder: 'https://…#bau=…', 'aria-label': 'Link vom Freund', autocapitalize: 'off', autocomplete: 'off', spellcheck: false, stil: 'width:100%' });
+  const oeffne = async t => { if (!String(t || '').trim()) return hinweis('Erst den Link hineinkopieren.'); if (await ausLink(t)) b.zu(); };
+  const wahl = el('input', { type: 'file', id: 'f-schick-datei', onchange: async () => { const f = wahl.files[0]; wahl.value = ''; if (!f) return; if (f.size > PAKET_MAX) return fehlerBlatt(sag(GROSS)); if (await ausDatei(f.name, await f.arrayBuffer())) b.zu(); } });
+  const b = blatt('Bau von einem Freund öffnen', el('p', { class: 'hinweis' }, 'Dein Freund hat dir einen Link oder eine Datei geschickt.'),
+    el('h3', { stil: 'margin:16px 0 8px' }, 'Link'),
+    navigator.clipboard && navigator.clipboard.readText ? el('button', { class: 'knopf haupt', id: 'k-schick-einfuegen', stil: 'width:100%;margin-bottom:12px', onclick: async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch { return hinweis('Das Einfügen wurde nicht erlaubt. Kopiere den Link unten in das Feld.'); } if (!istLink(t)) return hinweis('In der Zwischenablage ist kein Bau. Kopiere erst den Link aus der Nachricht.'); oeffne(t); } }, el('span', {}, 'Kopierten Link einfügen')) : null,
+    el('label', { stil: 'display:block' }, el('span', {}, 'Oder den Link hier hineinkopieren'), feld), el('button', { class: 'knopf klein', id: 'k-schick-oeffnen', stil: 'margin-top:8px;width:100%', onclick: () => oeffne(feld.value) }, 'Öffnen'),
+    el('p', { class: 'bau-erkl' }, 'In der Nachricht lange auf den Link drücken und „Kopieren“ wählen. Die ganze Nachricht zu kopieren geht auch.'),
+    el('h3', { stil: 'margin:16px 0 8px' }, 'Datei'), el('label', { class: 'ablage', stil: 'min-height:64px' }, el('span', { html: symbol('ordner', 26), stil: 'margin:0;color:inherit' }), 'Datei wählen', wahl),
+    el('p', { class: 'bau-erkl' }, 'Die Datei endet auf „' + ENDUNG + '“. Sichere sie aus der Nachricht zuerst in „Dateien“.'));
+}
+async function ausLink(text, leise) { try { zeige(await ausText(text), String(text)); return true; } catch (e) { if (!leise) fehlerBlatt(e); return false; } }
+async function ausDatei(name, buf) { try { zeige(ausBytes(buf), ''); return true; } catch (e) { fehlerBlatt(e); return false; } }
+/* kleines Bild für die Frage „Öffnen?“. Hereingeholte Modelle legt es dafür in den Rechner für kleine Bilder; nur sehr große Dateien lässt es aus */
+/* 3MF und ZIP sind gepackt und entfalten sich auf ein Vielfaches: für das kleine Bild nur bis 4 MB, sonst rechnet ein Handy zu lange */
+const zuGross = (P, Q) => { if (!Q.datei) return false; const d = P.dateien.find(x => x.id === Q.datei); return !d || d.bytes.byteLength > (/\.(3mf|zip)$/i.test(d.name) ? 4e6 : BILD_MAX); };
+async function vorschau(c, P) { try {
+  const teile = P.bau.teile.map(t => { const { id, name, gr, ...r } = t; return r; }), bilder = await BauApp.bilderFuer(P.bau.teile), quellen = [];
+  for (const t of P.bau.teile) { if (t.art !== 'modell' || quellen.some(x => x.key === t.quelle.key) || zuGross(P, t.quelle)) continue; const Q = t.quelle; let a = Q.a, d = null;
+    if (Q.rezept) { a = null; try { const a0 = await SammApp.auftragVon(Q.rezept.id, Q.rezept.roh); a = { art: a0.art, cfg: a0.cfg }; } catch { } } else if (Q.datei) d = P.dateien.find(x => x.id === Q.datei);
+    if (a) quellen.push(d ? { key: Q.key, a, name: d.name, bytes: d.bytes } : { key: Q.key, a }); }
+  if (quellen.length) try { await A().R2.frag({ was: 'bau-fremd', quellen }); } catch { }
+  if (c.isConnected) A().miniatur(c, { art: 'bau', cfg: { teile, weich: P.bau.weich, bilder }, key: 'schick' + hash(JSON.stringify(teile)) + '|' + quellen.length, teiler: 52 }, { yaw: -.5, pitch: .32 }); } catch { } }
+function zeige(P, linkText) {
+  const { el, blatt, hinweis } = A(), S = BauApp.stand(), eigen = BauApp.eigen(), n = P.bau.teile.length, alle = [...new Set(P.modelle)], ohneBild = [...new Set(P.bau.teile.filter(t => t.art === 'modell' && zuGross(P, t.quelle)).map(t => t.quelle.name))], bild = P.bau.teile.some(t => !t.loch && (t.art !== 'modell' || !zuGross(P, t.quelle))), c = bild ? el('canvas', { width: 10, height: 10, 'aria-hidden': 'true', stil: 'display:block;width:min(100%,220px);aspect-ratio:1;margin:0 auto 6px' }) : null;
+  const k = [c, el('h3', { id: 'schick-name', stil: 'margin:0 0 4px;text-align:center' }, P.name || 'Ohne Namen'), el('p', { class: 'hinweis', stil: 'text-align:center' }, teileText(n) + masseText(P.bau.teile))];
+  if (P.modelle.length) k.push(el('p', { class: 'hinweis', stil: 'margin-top:10px' }, `Mit dabei: ${alle.map(q => '„' + q + '“').join(', ')}.` + (c && ohneBild.length && !P.fehlt.length ? (ohneBild.length === alle.length ? (alle.length === 1 ? ' Im kleinen Bild fehlt es noch' : ' Im kleinen Bild fehlen sie noch') : ` Im kleinen Bild ${ohneBild.length === 1 ? 'fehlt' : 'fehlen'} ${ohneBild.map(q => '„' + q + '“').join(', ')} noch`) + ', nach dem Öffnen ist alles da.' : '')));
+  if (P.weg) k.push(el('p', { class: 'hinweis fehler', stil: 'margin-top:10px' }, (P.weg === 1 ? 'Ein Teil kennt diese Version der App nicht, es fehlt.' : P.weg + ' Teile kennt diese Version der App nicht, sie fehlen.')));
+  if (P.fehlt.length) k.push(el('p', { class: 'hinweis fehler', stil: 'margin-top:10px' }, `${P.fehlt.map(q => '„' + q + '“').join(', ')} ${P.fehlt.length === 1 ? 'ist' : 'sind'} nicht mitgekommen. Bitte deinen Freund, den Bau als Datei zu schicken.`));
+  if (eigen) k.push(el('p', { class: 'hinweis', stil: 'margin-top:14px' }, `In „Selber bauen“ liegt gerade dein eigener Bau mit ${teileText(S.teile.length)}n.`.replace('1 Teiln', 'einem Teil')), el('button', { class: 'knopf haupt', id: 'k-schick-regal', stil: 'width:100%;margin-top:10px', onclick: () => nimm(P, true, b) }, el('span', {}, 'Öffnen, meinen Bau ins Regal')), el('button', { class: 'knopf klein', id: 'k-schick-ersetzen', stil: 'width:100%;margin-top:10px', onclick: () => nimm(P, false, b) }, 'Öffnen, mein Bau wird ersetzt'));
+  else k.push(el('button', { class: 'knopf haupt', id: 'k-schick-nimm', stil: 'width:100%;margin-top:14px', onclick: () => nimm(P, false, b) }, el('span', {}, 'Öffnen')));
+  k.push(el('button', { class: 'knopf klein', id: 'k-schick-nein', stil: 'width:100%;margin-top:10px', onclick: () => b.zu() }, 'Nicht öffnen'));
+  if (linkText && iOS && !alsApp()) k.push(el('div', { class: 'gruppe' }, el('h3', {}, 'App auf dem Home-Bildschirm?'), el('p', { class: 'hinweis' }, 'Dieser Link hat sich in Safari geöffnet. Soll der Bau in deine App: Link kopieren, die App öffnen, oben rechts auf das Regal tippen und dann auf „Bau von einem Freund“.'), el('button', { class: 'knopf klein', stil: 'margin-top:8px;width:100%', onclick: async () => { const m = /\S*bau=[01]\.\d{1,7}\.[A-Za-z0-9_-]{8,}(\.fw)?/.exec(linkText), l = m ? (/^https?:/.test(m[0]) ? m[0] : basis() + m[0].replace(/^[^#]*#?/, '#')) : ''; if (l && await kopiere(l)) hinweis('Link kopiert. Jetzt die App öffnen.'); else hinweis('Das Kopieren hat nicht geklappt. Kopiere den Link aus der Nachricht.'); } }, 'Link kopieren')));
+  const b = blatt('Bau von einem Freund', ...k); beimSchliessen(b, erledigt); if (c) vorschau(c, P);
+}
+/* Bild vom eigenen Bau für das Regal, auch wenn er gerade nicht auf der Bühne steht */
+function bildVon(a, r) { return new Promise(ok => { const c = document.createElement('canvas'); c.width = c.height = 10; c.style.cssText = 'position:fixed;left:-400px;top:0;width:10px;height:10px;pointer-events:none'; document.body.append(c); let n = 0; const fertig = () => { let u = ''; try { if (c.width > 10) u = c.toDataURL('image/webp', .8); } catch { } c.remove(); ok(/^data:image\//.test(u) ? u : ''); }, schau = () => { if (c.width > 10 || ++n > 80) return fertig(); setTimeout(schau, 120); }; try { A().miniatur(c, { ...a, teiler: 52 }, { yaw: -.5, pitch: .32, r }); } catch { return fertig(); } schau(); }); }
+async function insRegal() { try { const a = await BauApp.auftrag(), S = BauApp.stand(); if (!a) return false; const { grob, fein, export: ex, ampel, ...rest } = a; A().regalLege('bau', S.name || 'Mein Bau', S, await bildVon({ ...rest, key: 'regal' + a.key }, A().R1)); return true; } catch { return false; } }
+async function nimm(P, regal, b) {
+  const { hinweis } = A(); if (b.dataset.laeuft) return; b.dataset.laeuft = '1'; b.zu(); warten('Bau wird geöffnet …'); let imRegal = false; const hatte = BauApp.eigen();
+  try {
+    if (regal) imRegal = await insRegal();
+    for (const d of P.dateien) { try { if (window.DateiApp) await DateiApp.merke(d.name, d.bytes); } catch { } }
+    /* Modelle aus den mitgeschickten Dateien gleich in den Rechenkern legen; Maße, Farbe und „bleibt original“ bestimmt dieses Gerät selbst */
+    const q = []; for (const t of P.bau.teile) if (t.art === 'modell' && t.quelle.datei) { const d = P.dateien.find(x => x.id === t.quelle.datei); if (d && !q.some(x => x.key === t.quelle.key)) q.push({ key: t.quelle.key, a: t.quelle.a, name: d.name, bytes: d.bytes }); }
+    if (q.length) { const da = await BauApp.fremdMit(q); for (const t of P.bau.teile) { if (t.art !== 'modell' || !t.quelle.datei) continue; const Q = t.quelle, m = da[Q.key]; if (!m) continue; Q.m = m.map(v => round(v * 100) / 100); delete Q.orig; delete Q.eine; if (da.orig && da.orig[Q.key]) Q.orig = true; const fa = da.farben && da.farben[Q.key]; if (fa && fa.length === 1 && /^#[0-9a-f]{6}$/i.test(fa[0])) Q.eine = fa[0]; } }
+    BauApp.lade({ ...P.bau, name: P.name });
+    hinweis((P.name ? '„' + P.name + '“' : 'Der Bau') + ' ist geöffnet.' + (imRegal ? ' Dein eigener Bau steht im Regal.' : hatte ? ' Mit dem Pfeil oben links kommt dein eigener Bau zurück.' : ''));
+  } catch { hinweis('Der Bau ließ sich nicht öffnen.'); } finally { warten(''); erledigt(); }
+}
+
+/* ---------- Start: Hat ein Link die App geöffnet? ---------- */
+function start(n = 0) { if (!wartend) return; if (!window.App || !window.BauApp || !document.querySelector('#blaetter')) { if (n < 40) setTimeout(() => start(n + 1), 300); return; } const t = wartend; ausLink(t).then(ok => { if (!ok) erledigt(); }); }
+addEventListener('hashchange', () => { if (!/^#bau=/.test(location.hash) || !window.App) return; const h = location.hash; try { history.replaceState(null, '', '#' + (A().Z().sicht || 'start')); } catch { } if (document.querySelector('#schick-name')) return; halte(h); ausLink(h).then(ok => { if (!ok) erledigt(); }); });
+if (document.readyState === 'complete') setTimeout(start, 500); else addEventListener('load', () => setTimeout(start, 500));
+
+window.Schick = { sende, hole, ausDatei, ausLink, istPaket, istLink, /* für die Prüfungen */ packe, kopfVon, alsLink, alsDatei, ausText, ausBytes, pruefe, rein };
+})();
+</script>
+<script>
 /* Oberfläche der Figuren-Werkstatt */
 {
 const $ = (s, w = document) => w.querySelector(s);
@@ -7784,7 +7993,9 @@ function konfetti() { if (RUHIG) return; const c = el('canvas', { class: 'konfet
 /* ---------- Regal ---------- */
 let REGAL = lies('fw.regal', []);
 async function ladeKonto() { try { const s = await D.db.collection('data/users/' + D.uid).get(); const l = []; let z = null; for (const d of s.docs) { if (d.id === 'zaehler') z = d.data(); else if (d.id.startsWith('m_')) l.push({ ...kopie(d.data()), id: d.id }); } if (z && z.tag === heute() && z.n > verbraucht()) { zaehler = { ...z }; merke('fw.zaehler', zaehler); } const da = new Set(l.map(q => q.id)); for (const q of REGAL) if (!da.has(q.id) && !q.konto) { const { id, ...r } = q; D.db.doc(`data/users/${D.uid}/${id}`).set({ ...r, konto: true }).catch(() => { }); l.push(q); } REGAL = l.sort((a, b) => b.zeit - a.zeit); merke('fw.regal', REGAL.slice(0, 40)); } catch { } }
-function insRegal() { const s = Z.sicht; if (!modell || !B) return; B.male(); const c = el('canvas'); c.width = c.height = 260; const q = Math.min(cv.width, cv.height); groesse(); bild(performance.now()); c.getContext('2d').drawImage(cv, (cv.width - q) / 2, (cv.height - q) / 2, q, q, 0, 0, 260, 260); const e = { id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), art: s, name: s === 'figur' ? Z.figur.name || 'Figur' : s === 'schild' ? Z.schild.text : s === 'ding' ? Z.ding.name : s === 'samm' ? SammApp.titel() : SICHTEN[s], daten: kopie(s === 'samm' ? SammApp.daten() : Z[s]), bild: c.toDataURL('image/webp', .8), zeit: Date.now() }; if (s === 'bild') { const a = ausschnitt(F.bild, F.bildSchnitt, 520); e.vorlage = a.toDataURL('image/jpeg', .72); } REGAL.unshift(e); merke('fw.regal', REGAL.slice(0, 40)); if (D.db) { const { id, ...r } = e; D.db.doc(`data/users/${D.uid}/${id}`).set({ ...r, konto: true }).catch(() => hinweis('Nur auf diesem Gerät gemerkt')); } fanfare(); sag('Steht im Regal.'); hinweis('Steht jetzt im Regal'); }
+/* etwas ins Regal legen, das gerade nicht auf der Bühne steht: zum Beispiel der eigene Bau, bevor einer vom Freund ihn ersetzt */
+function regalLege(art, name, daten, bild) { const e = { id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), art, name: String(name || SICHTEN[art] || 'Modell').slice(0, 40), daten: kopie(daten), bild: /^data:image\//.test(bild) ? bild : '', zeit: Date.now() }; REGAL.unshift(e); merke('fw.regal', REGAL.slice(0, 40)); if (D.db) { const { id, ...r } = e; D.db.doc(`data/users/${D.uid}/${id}`).set({ ...r, konto: true }).catch(() => { }); } }
+function insRegal() { const s = Z.sicht; if (!modell || !B) return; B.male(); const c = el('canvas'); c.width = c.height = 260; const q = Math.min(cv.width, cv.height); groesse(); bild(performance.now()); c.getContext('2d').drawImage(cv, (cv.width - q) / 2, (cv.height - q) / 2, q, q, 0, 0, 260, 260); const e = { id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), art: s, name: s === 'figur' ? Z.figur.name || 'Figur' : s === 'schild' ? Z.schild.text : s === 'ding' ? Z.ding.name : s === 'samm' ? SammApp.titel() : s === 'bau' && Z.bau && Z.bau.name ? String(Z.bau.name).slice(0, 40) : SICHTEN[s], daten: kopie(s === 'samm' ? SammApp.daten() : Z[s]), bild: c.toDataURL('image/webp', .8), zeit: Date.now() }; if (s === 'bild') { const a = ausschnitt(F.bild, F.bildSchnitt, 520); e.vorlage = a.toDataURL('image/jpeg', .72); } REGAL.unshift(e); merke('fw.regal', REGAL.slice(0, 40)); if (D.db) { const { id, ...r } = e; D.db.doc(`data/users/${D.uid}/${id}`).set({ ...r, konto: true }).catch(() => hinweis('Nur auf diesem Gerät gemerkt')); } fanfare(); sag('Steht im Regal.'); hinweis('Steht jetzt im Regal'); }
 function regalBlatt() {
   const g = el('div', { class: 'regal' }), l = el('p', { class: 'hinweis' }), b = blatt('Regal', l, g), zeig = () => { l.textContent = REGAL.length ? 'Antippen zum Weiterbauen.' : 'Noch leer. Tippe beim Bauen auf das Herz, dann steht dein Modell hier.'; g.replaceChildren(...REGAL.map((e, i) => el('div', { class: 'kachel' }, el('button', { stil: 'width:100%', 'aria-label': e.name + ' öffnen', onclick: async () => { Z[e.art] = { ...ANFANG()[e.art], ...kopie(e.daten) }; if (e.art === 'bild' && e.vorlage) { const im = new Image(); im.src = e.vorlage; await im.decode(); const c = el('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0); F.bild = c; F.bildSchnitt = [0, 0, 1, 1]; F.bildNr = (F.bildNr || 0) + 1; } b.zu(); geh(e.art); } }, el('img', { src: /^data:image\//.test(e.bild) ? e.bild : '', alt: '' }), el('span', {}, e.name)), el('button', { class: 'weg', 'aria-label': e.name + ' löschen', html: symbol('muell', 20), onclick: ev => { const k = ev.currentTarget; if (!k.dataset.ja) { k.dataset.ja = 1; k.style.background = 'var(--koralle)'; k.style.color = '#fff'; hinweis('Noch einmal tippen zum Löschen'); return; } REGAL.splice(i, 1); merke('fw.regal', REGAL.slice(0, 40)); if (D.db) D.db.doc(`data/users/${D.uid}/${e.id}`).delete().catch(() => { }); zeig(); } })))); }; zeig();
 }
@@ -7796,14 +8007,14 @@ function elternBlatt() {
 /* ---------- Start ---------- */
 for (const [i, s] of [['#k-haus', 'haus'], ['#k-regal', 'regal'], ['#k-zurueck', 'zurueck'], ['#k-wuerfel', 'wuerfel']]) $(i).innerHTML = symbol(s, 26); $('#k-foto').innerHTML = symbol('kamera', 26) + 'Aus Fotos';
 const tonBild = () => { $('#k-ton').innerHTML = symbol(Z.ton ? 'ton' : 'tonaus', 26); $('#k-ton').setAttribute('aria-pressed', Z.ton); }; tonBild();
-$('#k-haus').onclick = () => { plopp(); geh('start'); }; /* oben rechts: alles, was mir gehört */ $('#k-regal').onclick = () => { plopp(); const zeile = (sym, n, t, f) => el('button', { class: 'knopf', stil: 'width:100%;margin-top:10px;justify-content:flex-start;text-align:left;gap:12px', html: symbol(sym, 28), onclick: () => { b.zu(); f(); } }, el('span', {}, n, el('small', { stil: 'display:block;font-weight:500;opacity:.75' }, t))), b = blatt('Meine Sachen', zeile('regal', 'Mein Regal', 'Gemerkte Modelle zum Weiterbauen', regalBlatt), window.SlicerApp && zeile('drucker', 'Meine Druckdateien', 'Fertig berechnete Dateien für den Drucker', () => SlicerApp.dateien()), window.Waechter && zeile('kamera', 'Druck-Wächter', 'Die Kamera passt auf den Druck auf', () => Waechter.oeffne()),
+$('#k-haus').onclick = () => { plopp(); geh('start'); }; /* oben rechts: alles, was mir gehört */ $('#k-regal').onclick = () => { plopp(); const zeile = (sym, n, t, f) => el('button', { class: 'knopf', stil: 'width:100%;margin-top:10px;justify-content:flex-start;text-align:left;gap:12px', html: symbol(sym, 28), onclick: () => { b.zu(); f(); } }, el('span', {}, n, el('small', { stil: 'display:block;font-weight:500;opacity:.75' }, t))), b = blatt('Meine Sachen', zeile('regal', 'Mein Regal', 'Gemerkte Modelle zum Weiterbauen', regalBlatt), window.SlicerApp && zeile('drucker', 'Meine Druckdateien', 'Fertig berechnete Dateien für den Drucker', () => SlicerApp.dateien()), window.Waechter && zeile('kamera', 'Druck-Wächter', 'Die Kamera passt auf den Druck auf', () => Waechter.oeffne()), window.Schick && window.BauApp && zeile('senden', 'Bau von einem Freund', 'Link oder Datei öffnen, die er dir geschickt hat', () => Schick.hole()),
     el('h3', { stil: 'margin:18px 0 0' }, 'Aussehen der App'), el('div', { class: 'zeile', stil: 'display:flex;gap:8px;margin-top:8px' }, ...[['', 'Comic'], ['hell', 'Studio hell'], ['dunkel', 'Graphit dunkel']].map(([k, n]) => el('button', { class: 'knopf klein', stil: 'flex:1;min-width:0', 'aria-pressed': (document.documentElement.dataset.optik || '') === k, onclick: () => { try { k ? localStorage.setItem('fw.optik.wahl', k) : localStorage.removeItem('fw.optik.wahl'); } catch { } merke('fw.stand', Z); location.reload(); } }, n))),
     el('p', { class: 'hinweis', stil: 'margin-top:6px' }, 'Die App startet danach kurz neu. Die Modelle selbst bleiben gleich.')); };
   if (window.Waechter && window.Huelle) { $('#k-kamera').hidden = false; $('#k-kamera').innerHTML = symbol('kamera', 26); $('#k-kamera').onclick = () => { plopp(); Waechter.live(); }; } $('#k-zurueck').onclick = rueckgaengig; $('#k-wuerfel').onclick = () => Z.sicht === 'start' ? SammApp.zufall() : Z.sicht === 'samm' ? SammApp.wuerfeln() : wuerfeln(); $('#k-ton').onclick = () => { Z.ton = !Z.ton; tonBild(); merke('fw.stand', Z); plopp(); if (Z.ton) sag('Hallo! Ich lese dir vor, was du antippst.'); else { try { speechSynthesis.cancel(); } catch { } D.tts && D.tts.stop && D.tts.stop(); } };
 $('#k-foto').onclick = () => sperre(() => { if (Z.sicht === 'start') geh('figur'); fotoBlatt(); });
 /* „Wo bekomme ich das?“: öffnet die Suche in zwei Läden mit genau dem passenden Teil */
 function kauf(text, suche) { const q = encodeURIComponent(suche), l = (n, u) => el('a', { class: 'knopf klein', href: u, target: '_blank', rel: 'noopener noreferrer', stil: 'text-decoration:none;display:inline-flex;margin:6px 8px 0 0' }, n); return el('div', { class: 'kauf', stil: 'margin-top:8px' }, el('p', { class: 'hinweis', stil: 'margin:0' }, text), l('Bei Amazon suchen', 'https://www.amazon.de/s?k=' + q), l('Bei eBay suchen', 'https://www.ebay.de/sch/i.html?_nkw=' + q)); }
-window.App = { kauf, auftrag, konfetti, vorBild: [], nachBild: [], tipp: null, $, el, D, miniatur, geh, schriftBild, zeig: () => { }, limit: () => Z.limit, Z: () => Z, R1, R2, aendere, blatt, hinweis, gruppe, kacheln, farben, schalter, regler, fotoFeld, ladeFoto, speichere, dateiname, begrenzt, kopie, frageClaude, blobVon, uebersicht, claudeDa, rest, sag, fanfare, malePanel, baueModell, schnittBlatt, BUNT, cam, male, B: () => B, cv, merke, lies, pause, modell: () => modell, erneuern: f => erneuern.push(f), wortBlatt };
+window.App = { kauf, auftrag, konfetti, vorBild: [], nachBild: [], tipp: null, $, el, D, miniatur, geh, schriftBild, zeig: () => { }, limit: () => Z.limit, Z: () => Z, R1, R2, aendere, blatt, hinweis, gruppe, kacheln, farben, schalter, regler, fotoFeld, ladeFoto, speichere, dateiname, begrenzt, kopie, frageClaude, blobVon, uebersicht, claudeDa, rest, sag, fanfare, malePanel, baueModell, schnittBlatt, BUNT, cam, male, B: () => B, cv, merke, lies, pause, modell: () => modell, erneuern: f => erneuern.push(f), wortBlatt, regalLege };
 const boot = d => { if (d && d.Z) { Z = { ...Z, ...d.Z }; verlauf.push(...(d.verlauf || [])); } geh(d && d.Z ? Z.sicht : location.hash.slice(1) || 'start'); };
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (SICHTEN[h] && h !== Z.sicht) geh(h); });
 if (window.claude?.hot?.ready) claude.hot.ready(boot); else boot(window.claude?.hot?.data);
